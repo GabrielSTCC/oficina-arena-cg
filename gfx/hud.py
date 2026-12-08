@@ -327,33 +327,55 @@ class HudOverlay:
     # Telas de Menu (Principal, Configurações, Modos e Moeda)
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _text_width(draw: ImageDraw.ImageDraw, text: str, font) -> int:
+        bb = draw.textbbox((0, 0), text, font=font)
+        return max(0, bb[2] - bb[0])
+
+    @staticmethod
+    def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list[str]:
+        """Quebra texto em linhas que cabem em max_width (px)."""
+        if max_width <= 8:
+            return [text]
+        words = text.split()
+        if not words:
+            return [""]
+        lines: list[str] = []
+        current = words[0]
+        for word in words[1:]:
+            trial = f"{current} {word}"
+            if HudOverlay._text_width(draw, trial, font) <= max_width:
+                current = trial
+            else:
+                lines.append(current)
+                current = word
+        lines.append(current)
+        # Se uma palavra isolada ainda estoura, força corte por caracteres.
+        out: list[str] = []
+        for line in lines:
+            if HudOverlay._text_width(draw, line, font) <= max_width:
+                out.append(line)
+                continue
+            chunk = ""
+            for ch in line:
+                trial = chunk + ch
+                if chunk and HudOverlay._text_width(draw, trial, font) > max_width:
+                    out.append(chunk)
+                    chunk = ch
+                else:
+                    chunk = trial
+            if chunk:
+                out.append(chunk)
+        return out or [""]
+
     def _draw_tutorial(self, draw: ImageDraw.ImageDraw) -> None:
-        pw = min(920, self.width - 24)
-        ph = min(640, self.height - 24)
-        x0 = (self.width - pw) // 2
-        y0 = (self.height - ph) // 2
-        draw.rounded_rectangle(
-            [x0, y0, x0 + pw, y0 + ph],
-            radius=14,
-            fill=(10, 15, 25, 235),
-            outline=(58, 222, 255, 240),
-            width=2,
-        )
-        mx = x0 + pw // 2
-        draw.text(
-            (mx, y0 + 20),
-            "COMO JOGAR",
-            font=self._font_tut_hero,
-            fill=(58, 222, 255, 255),
-            anchor="ma",
-        )
-        draw.text(
-            (mx, y0 + 66),
-            "Oficina Arena — tutorial rapido",
-            font=self._font_tut_sub,
-            fill=(175, 195, 220, 240),
-            anchor="ma",
-        )
+        # Anchors laterais/verticais em % da viewport (painel responsivo).
+        margin_x = max(12, int(self.width * 0.025))
+        margin_y = max(12, int(self.height * 0.03))
+        avail_w = max(320, self.width - 2 * margin_x)
+        avail_h = max(280, self.height - 2 * margin_y)
+        # Largura alvo: ~90% da viewport, limitada pelos anchors.
+        pw = min(avail_w, max(560, int(self.width * 0.90)))
 
         lines = [
             ("Objetivo", "Colete minerios, leve ate a sua base e marque mais pontos que o rival."),
@@ -364,17 +386,115 @@ class HudOverlay:
             ("Controles", "P pausa · R reinicia · 1/2/3 cameras · mouse orbita (botao direito)."),
             ("Edicao", "Antes/durante a pausa: catalogo, Q/E rotacao, +/- escala, Delete remove."),
         ]
-        ty = y0 + 108
-        lx = x0 + 36
-        label_w = 150
-        for title, body in lines:
-            draw.text((lx, ty), title, font=self._font_tut_label, fill=(255, 210, 90, 255))
-            draw.text((lx + label_w, ty + 2), body, font=self._font_tut_body, fill=(210, 225, 240, 245))
-            ty += 54
 
-        bw, bh = min(320, pw - 72), 56
+        # Escala tipográfica pela largura; reduz se o conteúdo não couber na altura.
+        pad_x = max(24, int(pw * 0.045))
+        gap_label = max(18, int(pw * 0.028))
+        header_h = 0
+        footer_h = 0
+        row_gap = 0
+        line_gap = 0
+        font_hero = self._font_tut_hero
+        font_sub = self._font_tut_sub
+        font_label = self._font_tut_label
+        font_body = self._font_tut_body
+        font_hint = self._font_tut_hint
+        wrapped: list[tuple[str, list[str]]] = []
+        label_w = 0
+        body_max = 0
+        content_h = 0
+        ph = avail_h
+
+        for scale in (1.0, 0.92, 0.84, 0.76, 0.68, 0.60):
+            s = max(0.60, min(1.0, (pw / 1100.0) * scale))
+            font_hero = _load_font(max(24, int(40 * s)))
+            font_sub = _load_font(max(13, int(20 * s)))
+            font_label = _load_font(max(14, int(22 * s)))
+            font_body = _load_font(max(12, int(18 * s)))
+            font_hint = _load_font(max(11, int(15 * s)))
+
+            header_h = max(72, int(100 * s))
+            footer_h = max(88, int(110 * s))
+            row_gap = max(10, int(16 * s))
+            line_gap = max(2, int(4 * s))
+
+            label_w = max(
+                HudOverlay._text_width(draw, title, font_label) for title, _ in lines
+            ) + 8
+            body_max = max(80, pw - 2 * pad_x - label_w - gap_label)
+            wrapped = [
+                (title, self._wrap_text(draw, body, font_body, body_max))
+                for title, body in lines
+            ]
+            content_h = 0
+            for _title, body_lines in wrapped:
+                line_h = max(
+                    font_label.size if hasattr(font_label, "size") else 18,
+                    font_body.size if hasattr(font_body, "size") else 16,
+                )
+                block_h = max(line_h, len(body_lines) * (line_h + line_gap) - line_gap)
+                content_h += block_h + row_gap
+            content_h = max(0, content_h - row_gap)
+            ph = header_h + content_h + footer_h
+            if ph <= avail_h:
+                break
+        ph = min(ph, avail_h)
+
+        x0 = (self.width - pw) // 2  # âncora horizontal: centro
+        y0 = (self.height - ph) // 2  # âncora vertical: centro
+        draw.rounded_rectangle(
+            [x0, y0, x0 + pw, y0 + ph],
+            radius=14,
+            fill=(10, 15, 25, 235),
+            outline=(58, 222, 255, 240),
+            width=2,
+        )
+        mx = x0 + pw // 2
+        draw.text(
+            (mx, y0 + int(header_h * 0.18)),
+            "COMO JOGAR",
+            font=font_hero,
+            fill=(58, 222, 255, 255),
+            anchor="ma",
+        )
+        draw.text(
+            (mx, y0 + int(header_h * 0.58)),
+            "Oficina Arena — tutorial rapido",
+            font=font_sub,
+            fill=(175, 195, 220, 240),
+            anchor="ma",
+        )
+
+        lx = x0 + pad_x
+        ty = y0 + header_h
+        body_x = lx + label_w + gap_label
+        # Garante que o corpo nunca ultrapasse a borda direita do painel.
+        body_right = x0 + pw - pad_x
+        for title, body_lines in wrapped:
+            line_h = max(
+                getattr(font_label, "size", 18),
+                getattr(font_body, "size", 16),
+            )
+            draw.text((lx, ty), title, font=font_label, fill=(255, 210, 90, 255))
+            by = ty
+            for bline in body_lines:
+                # Clip defensivo: se ainda passar, encurta com reticências.
+                text = bline
+                while text and body_x + self._text_width(draw, text, font_body) > body_right:
+                    if len(text) <= 1:
+                        break
+                    text = text[:-1]
+                if text != bline and len(text) > 1:
+                    text = text[:-1] + "…"
+                draw.text((body_x, by + 1), text, font=font_body, fill=(210, 225, 240, 245))
+                by += line_h + line_gap
+            block_h = max(line_h, by - ty - line_gap)
+            ty += block_h + row_gap
+
+        bw = min(max(220, int(pw * 0.34)), pw - 2 * pad_x)
+        bh = max(44, min(56, int(footer_h * 0.48)))
         bx = x0 + (pw - bw) // 2
-        by = y0 + ph - 88
+        by = y0 + ph - footer_h + max(8, int(footer_h * 0.12))
         self._draw_button(
             draw,
             "tutorial_continuar",
@@ -384,9 +504,9 @@ class HudOverlay:
             accent=(58, 222, 255, 255),
         )
         draw.text(
-            (mx, y0 + ph - 20),
+            (mx, y0 + ph - max(14, int(footer_h * 0.18))),
             "Enter / Espaco / clique em Continuar",
-            font=self._font_tut_hint,
+            font=font_hint,
             fill=(145, 165, 192, 230),
             anchor="ma",
         )
