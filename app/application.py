@@ -495,47 +495,30 @@ class Application:
         elif action_id == "jogo_menu":
             self._seen_result = None
             self._enter_main_menu()
+        elif action_id in ("aviso_continuar", "aviso_fechar"):
+            self._dismiss_game_notices()
         self.hud.mark_dirty()
 
+    def _dismiss_game_notices(self) -> None:
+        """Fecha avisos/popups sticky (não expiram por tempo)."""
+        self.actor_alfa.dismiss_feedback()
+        self.actor_beta.dismiss_feedback()
+        self.hud.mark_dirty()
+
+    def _has_game_notice(self) -> bool:
+        return self.actor_alfa.popup_timer > 0.0 or self.actor_beta.popup_timer > 0.0
+
     def _try_step_robot(self, dx: int, dz: int) -> None:
-        """WASD: passo manual do robô Alfa (em P1 vs COM / P1 vs P2 ou modo pausado)."""
-        if self.actor_alfa.busy:
+        """WASD: passo manual do robô Alfa (P1 vs COM / P1 vs P2). Bloqueado na pausa."""
+        if not self.bridge.running or self.actor_alfa.busy:
             return
-        if self.bridge.running:
-            self.bridge.step_human("Alfa", dx, dz, self.workshop)
-            return
-        x, z = self.actor_alfa.placeable.cell
-        nx, nz = x + dx, z + dz
-        if not (0 <= nx < self.workshop.grid_w and 0 <= nz < self.workshop.grid_h):
-            return
-        occ = self.workshop.occupancy.get((nx, nz))
-        if occ is not None and occ.item.cell_kind == CellKind.PAREDE:
-            return
-        is_trap = occ is not None and occ.item.cell_kind == CellKind.ARMADILHA
-        custo = self.bridge.cfg.custo_passo_armadilha if is_trap else 2
-        if self.bridge.partida is not None:
-            alfa = self.bridge.partida.alfa
-            if alfa.bateria < custo:
-                return
-            alfa.bateria = max(0, alfa.bateria - custo)
-            alfa.posicao = (nx, nz)
-            if (nx, nz) == _BASE_ALFA_CELL:
-                alfa.bateria = alfa.bateria_maxima
-                alfa.carga = 0
-                alfa.itens = 0
-        self.actor_alfa.trigger_step_feedback(
-            -custo,
-            is_trap=is_trap,
-            event_text=f"ARMADILHA (-{custo} bat)" if is_trap else "",
-        )
-        self.actor_alfa.update(0.0, (nx, nz), on_base=self._is_base_cell((nx, nz)))
-        self.camera.target = cell_to_world(nx, nz)
+        self.bridge.step_human("Alfa", dx, dz, self.workshop)
 
     def _try_step_beta(self, dx: int, dz: int) -> None:
-        """Setas direcionais: passo manual do robô Beta (P2 no modo P1 vs P2)."""
-        if self.actor_beta.busy:
+        """Setas: passo manual do robô Beta (P2). Bloqueado na pausa."""
+        if not self.bridge.running or self.actor_beta.busy:
             return
-        if self.bridge.running and self.bridge.mode == GameMode.P1_VS_P2:
+        if self.bridge.mode == GameMode.P1_VS_P2:
             self.bridge.step_human("Beta", dx, dz, self.workshop)
 
     def _apply_robot_test(self, idx: int) -> None:
@@ -732,7 +715,9 @@ class Application:
 
         # --- Controles durante EM_JOGO ---
         if key == glfw.KEY_ESCAPE or key == glfw.KEY_M:
-            if self.workshop.ghost and key == glfw.KEY_ESCAPE and not self.bridge.running:
+            if key == glfw.KEY_ESCAPE and self._has_game_notice():
+                self._dismiss_game_notices()
+            elif self.workshop.ghost and key == glfw.KEY_ESCAPE and not self.bridge.running:
                 self.workshop.cancel_ghost()
             else:
                 self._enter_main_menu()
@@ -741,6 +726,8 @@ class Application:
                 self._execute_ui_action("jogo_prox_round")
             else:
                 self._execute_ui_action("jogo_nova_serie")
+        elif key in (glfw.KEY_ENTER, glfw.KEY_KP_ENTER) and self._has_game_notice() and self.workshop.ghost is None:
+            self._dismiss_game_notices()
         elif key == glfw.KEY_C:
             self.camera.cycle()
         elif key == glfw.KEY_1:
@@ -944,10 +931,7 @@ class Application:
                     self.state = AppState.MOEDA_RESULTADO
                     self._coin_result_timer = 0.0
                     self.hud.mark_dirty()
-                elif self.state == AppState.MOEDA_RESULTADO and screenshot_path is None:
-                    self._coin_result_timer += dt
-                    if self._coin_result_timer >= 2.2:
-                        self._begin_match_from_coin()
+                # Resultado da moeda fica até Continuar/Enter (sem auto-avanço por tempo)
             elif self.state == AppState.EM_JOGO:
                 self.bridge.update(dt, self.workshop)
                 for who, delta_bat, is_trap, ev_txt in self.bridge.pop_step_events():

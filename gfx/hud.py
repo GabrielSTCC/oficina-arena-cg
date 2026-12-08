@@ -905,7 +905,7 @@ class HudOverlay:
         arena,
         is_turn: bool,
     ) -> None:
-        is_trap_hit = actor.damage_timer > 0.0
+        is_trap_hit = actor.last_is_trap and actor.popup_timer > 0.0
         bg = (52, 14, 18, 228) if is_trap_hit else (11, 16, 26, 218)
         border = (255, 72, 62, 255) if is_trap_hit else (accent if is_turn else (68, 86, 112, 210))
         draw.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=8, fill=bg, outline=border, width=3 if is_turn else 2)
@@ -1012,7 +1012,7 @@ class HudOverlay:
         x0 = max(6, min(self.width - tw - 6, sx - tw // 2))
         y0 = max(92, min(self.height - th - 6, sy - th))
 
-        is_trap = actor.damage_timer > 0.0
+        is_trap = actor.last_is_trap and actor.popup_timer > 0.0
         bg = (60, 14, 16, 224) if is_trap else (12, 18, 28, 210)
         outline = (255, 68, 58, 255) if is_trap else accent
         draw.rounded_rectangle([x0, y0, x0 + tw, y0 + th], radius=6, fill=bg, outline=outline, width=2)
@@ -1180,6 +1180,99 @@ class HudOverlay:
                 accent=(255, 128, 52, 255),
                 agente=beta,
                 actor=actor_beta,
+            )
+
+        # Barra de aviso sticky (não some por tempo; Continuar ou Fechar)
+        if bridge.last_result is None and (
+            actor_alfa.popup_timer > 0.0 or actor_beta.popup_timer > 0.0
+        ):
+            msgs: list[str] = []
+            for who, act in (("ALFA", actor_alfa), ("BETA", actor_beta)):
+                if act.popup_timer <= 0.0:
+                    continue
+                if act.last_is_trap:
+                    msgs.append(f"{who}: DANO ARMADILHA {act.last_delta_bat} BAT!")
+                elif act.last_delta_bat < 0:
+                    extra = (
+                        f" | {act.last_event_text}"
+                        if (act.last_event_text and "Passo" not in act.last_event_text)
+                        else ""
+                    )
+                    msgs.append(f"{who}: {act.last_delta_bat} BAT{extra}")
+                elif act.last_event_text:
+                    msgs.append(f"{who}: {act.last_event_text}")
+                else:
+                    msgs.append(f"{who}: aviso")
+            bar_w = min(560, self.width - 40)
+            bar_h = 92 if len(msgs) <= 1 else 110
+            bx0 = (self.width - bar_w) // 2
+            by0 = self.height - bar_h - 18
+            draw.rounded_rectangle(
+                [bx0, by0, bx0 + bar_w, by0 + bar_h],
+                radius=10,
+                fill=(10, 14, 24, 235),
+                outline=(255, 205, 95, 240),
+                width=2,
+            )
+            bmid = bx0 + bar_w // 2
+            draw.text(
+                (bmid, by0 + 10),
+                "AVISO",
+                font=self._font_title,
+                fill=(255, 220, 110, 255),
+                anchor="ma",
+            )
+            draw.text(
+                (bmid, by0 + 32),
+                " · ".join(msgs)[:78],
+                font=self._font_small,
+                fill=(235, 242, 252, 255),
+                anchor="ma",
+            )
+            btn_y0 = by0 + bar_h - 42
+            btn_w = (bar_w - 36) // 2
+            self._draw_button(
+                draw,
+                "aviso_continuar",
+                (bx0 + 12, btn_y0, bx0 + 12 + btn_w, btn_y0 + 32),
+                "CONTINUAR [Enter]",
+                selected=True,
+                accent=(82, 240, 148, 255),
+            )
+            self._draw_button(
+                draw,
+                "aviso_fechar",
+                (bx0 + 24 + btn_w, btn_y0, bx0 + bar_w - 12, btn_y0 + 32),
+                "FECHAR [Esc]",
+                accent=(200, 210, 228, 255),
+            )
+
+        # Overlay central de pausa (some ao despausar)
+        if bridge.last_result is None and not bridge.running and partida is not None:
+            mw, mh = min(420, self.width - 48), 150
+            mx0 = (self.width - mw) // 2
+            my0 = (self.height - mh) // 2
+            draw.rounded_rectangle(
+                [mx0, my0, mx0 + mw, my0 + mh],
+                radius=14,
+                fill=(8, 12, 22, 230),
+                outline=(140, 205, 255, 245),
+                width=2,
+            )
+            mmx = mx0 + mw // 2
+            draw.text(
+                (mmx, my0 + 42),
+                "PAUSADO",
+                font=self._font_hero,
+                fill=(180, 220, 255, 255),
+                anchor="ma",
+            )
+            draw.text(
+                (mmx, my0 + 92),
+                "[P] ou [Espaco] para continuar",
+                font=self._font_body,
+                fill=(200, 214, 232, 240),
+                anchor="ma",
             )
 
         # Modal de fim de partida / rodada
