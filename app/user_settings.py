@@ -10,10 +10,17 @@ FONT_NORMAL = "normal"
 FONT_GRANDE = "grande"
 VALID_FONT_SIZES = frozenset({FONT_NORMAL, FONT_GRANDE})
 
-# Escala aplicada às fontes da HUD (Normal = 1.0).
+# Escala tipográfica (glyphs). Grande precisa ser nitidamente maior que o layout.
 FONT_SCALE = {
     FONT_NORMAL: 1.0,
-    FONT_GRANDE: 1.35,
+    FONT_GRANDE: 1.6,
+}
+
+# Escala de painéis/botões/espaçamento — cresce menos que a fonte para o texto
+# "vencer" visualmente o painel (evita zoom proporcional que mascara a tipografia).
+LAYOUT_SCALE = {
+    FONT_NORMAL: 1.0,
+    FONT_GRANDE: 1.2,
 }
 
 
@@ -73,3 +80,7 @@ def save_settings(settings: dict[str, Any]) -> None:
 
 def font_scale_for(font_size: str) -> float:
     return float(FONT_SCALE.get(font_size, 1.0))
+
+
+def layout_scale_for(font_size: str) -> float:
+    return float(LAYOUT_SCALE.get(font_size, 1.0))

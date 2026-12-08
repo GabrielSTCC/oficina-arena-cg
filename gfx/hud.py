@@ -48,6 +48,7 @@ from OpenGL.GL import (
 )
 from PIL import Image, ImageDraw, ImageFont
 
+from app.user_settings import font_scale_for, layout_scale_for
 from gfx.mesh_loader import EURO_COIN_GLTF
 from gfx.shader import Shader
 from scene.coin_actor import CoinActor
@@ -91,11 +92,13 @@ _FONT_PATHS = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 )
 
-# Tamanhos-base (px) em escala Normal; Grande multiplica por FONT_SCALE.
+# Tamanhos-base (px) em escala Normal; Grande multiplica por FONT_SCALE (tipografia).
+# "button" é propositalmente maior que "title" para labels de menu/CTA.
 _FONT_BASE = {
     "hero": 26,
     "h1": 20,
     "title": 15,
+    "button": 18,
     "score": 19,
     "body": 13,
     "small": 11,
@@ -183,6 +186,7 @@ class HudOverlay:
         self.tex_id = int(glGenTextures(1))
         self.font_size: str = "normal"  # "normal" | "grande"
         self.font_scale: float = 1.0
+        self.layout_scale: float = 1.0
         self._reload_fonts(1.0)
         self._cara_icon, self._coroa_icon = _load_coin_face_icons(62)
 
@@ -204,7 +208,8 @@ class HudOverlay:
         self._alloc_texture(self.width, self.height)
 
     def _reload_fonts(self, scale: float) -> None:
-        s = max(0.85, min(1.6, float(scale)))
+        # Tipografia pode ir além do layout (Grande = fonte bem maior).
+        s = max(0.85, min(2.0, float(scale)))
         self.font_scale = s
 
         def sz(key: str, minimum: int = 9) -> int:
@@ -213,6 +218,7 @@ class HudOverlay:
         self._font_hero = _load_font(sz("hero", 18))
         self._font_h1 = _load_font(sz("h1", 14))
         self._font_title = _load_font(sz("title", 12))
+        self._font_button = _load_font(sz("button", 14))
         self._font_score = _load_font(sz("score", 14))
         self._font_body = _load_font(sz("body", 11))
         self._font_small = _load_font(sz("small", 10))
@@ -224,20 +230,26 @@ class HudOverlay:
         self._font_tut_hint = _load_font(sz("tut_hint", 11))
 
     def set_font_size(self, size: str) -> None:
-        """Aplica Normal/Grande a toda a UI e invalida o cache da HUD."""
+        """Aplica Normal/Grande: tipografia (font_scale) + layout (layout_scale)."""
         key = (size or "normal").lower().strip()
         if key not in ("normal", "grande"):
             key = "normal"
-        scale = 1.35 if key == "grande" else 1.0
-        if key == self.font_size and abs(scale - self.font_scale) < 1e-6:
+        f_scale = font_scale_for(key)
+        l_scale = layout_scale_for(key)
+        if (
+            key == self.font_size
+            and abs(f_scale - self.font_scale) < 1e-6
+            and abs(l_scale - self.layout_scale) < 1e-6
+        ):
             return
         self.font_size = key
-        self._reload_fonts(scale)
+        self.layout_scale = l_scale
+        self._reload_fonts(f_scale)
         self._dirty = True
 
     def ui(self, px: int) -> int:
-        """Escala dimensões de layout (botões/painéis) junto com a fonte."""
-        return max(1, int(round(px * self.font_scale)))
+        """Escala dimensões de layout (botões/painéis). Menor que font_scale em Grande."""
+        return max(1, int(round(px * self.layout_scale)))
 
     @staticmethod
     def _make_quad() -> int:
@@ -320,11 +332,23 @@ class HudOverlay:
         draw.rounded_rectangle(rect, radius=8, fill=bg, outline=outline, width=width)
         mx = (x0 + x1) // 2 + text_offset_x
         if sublabel:
-            draw.text((mx, y0 + 16), label, font=self._font_h1, fill=(245, 250, 255, 255), anchor="ma")
-            draw.text((mx, y0 + 44), sublabel, font=self._font_small, fill=(175, 198, 225, 240), anchor="ma")
+            draw.text(
+                (mx, y0 + self.ui(14)),
+                label,
+                font=self._font_h1,
+                fill=(245, 250, 255, 255),
+                anchor="ma",
+            )
+            draw.text(
+                (mx, y0 + self.ui(40)),
+                sublabel,
+                font=self._font_small,
+                fill=(175, 198, 225, 240),
+                anchor="ma",
+            )
         else:
             my = (y0 + y1) // 2
-            draw.text((mx, my), label, font=self._font_title, fill=(245, 250, 255, 255), anchor="mm")
+            draw.text((mx, my), label, font=self._font_button, fill=(245, 250, 255, 255), anchor="mm")
 
     @staticmethod
     def _window_controls_layout(width: int) -> tuple[int, int, int, int]:
@@ -454,10 +478,12 @@ class HudOverlay:
         ref_w = 720.0
 
         a11y = self.font_scale
+        # Cap acompanha a preferência de fonte (não trava Grande em 1.35).
+        s_cap = max(1.35, min(2.0, a11y))
         for scale in (1.0, 0.92, 0.84, 0.76, 0.68, 0.60):
             # Estima escala pela viewport, depois reajusta com a largura justa real.
             # Multiplica pela preferência de acessibilidade (Normal/Grande).
-            s_est = max(0.60, min(1.35, (min(avail_w, ref_w) / ref_w) * scale * a11y))
+            s_est = max(0.60, min(s_cap, (min(avail_w, ref_w) / ref_w) * scale * a11y))
             font_hero = _load_font(max(24, int(40 * s_est)))
             font_sub = _load_font(max(13, int(20 * s_est)))
             font_label = _load_font(max(14, int(22 * s_est)))
@@ -483,7 +509,7 @@ class HudOverlay:
                 HudOverlay._text_width(draw, sub_txt, font_sub),
             )
             hint_need = HudOverlay._text_width(draw, hint_txt, font_hint)
-            btn_need = max(200, HudOverlay._text_width(draw, btn_label, self._font_title) + 48)
+            btn_need = max(200, HudOverlay._text_width(draw, btn_label, self._font_button) + 48)
             natural_pw = max(rows_inner, header_need, hint_need, btn_need) + 2 * pad_x
             # Largura justa: cola no conteúdo; em telas estreitas limita e faz wrap.
             pw = max(260, min(avail_w, natural_pw))
@@ -597,8 +623,11 @@ class HudOverlay:
             ("menu_sair", "SAIR", (255, 92, 82, 255)),
         ]
         n = len(items)
-        bh = self.ui(50)
-        step = self.ui(64)
+        # Altura do botão acompanha a tipografia (não só o layout), senão Grande
+        # só “engorda” o painel e a label continua visualmente miúda.
+        btn_px = int(getattr(self._font_button, "size", 18) or 18)
+        bh = max(self.ui(48), int(round(btn_px * 2.15 + 6)))
+        step = bh + self.ui(12)
         header = self.ui(118)
         footer = self.ui(48)
         ph = min(header + n * step + footer, self.height - 16)
@@ -832,8 +861,19 @@ class HudOverlay:
 
     def _draw_menu_acessibilidade(self, draw: ImageDraw.ImageDraw) -> None:
         """Menu Acessibilidade: tamanho de fonte Normal/Grande."""
+        opts = [
+            ("a11y_font_normal", "FONTE: NORMAL", self.font_size == "normal", (58, 222, 255, 255)),
+            ("a11y_font_grande", "FONTE: GRANDE", self.font_size == "grande", (120, 220, 160, 255)),
+            ("a11y_voltar", "VOLTAR AO MENU", False, (180, 160, 255, 255)),
+        ]
+        n = len(opts)
+        btn_px = int(getattr(self._font_button, "size", 18) or 18)
+        bh = max(self.ui(50), int(round(btn_px * 2.15 + 6)))
+        step = bh + self.ui(12)
+        header = self.ui(90)
+        footer = self.ui(44)
         pw = min(self.ui(520), self.width - 28)
-        ph = min(self.ui(320), self.height - 16)
+        ph = min(header + n * step + footer, self.height - 16)
         x0 = (self.width - pw) // 2
         y0 = (self.height - ph) // 2
         draw.rounded_rectangle(
@@ -859,18 +899,10 @@ class HudOverlay:
             anchor="ma",
         )
 
-        # Opções: Normal / Grande + Voltar
-        opts = [
-            ("a11y_font_normal", "FONTE: NORMAL", self.font_size == "normal", (58, 222, 255, 255)),
-            ("a11y_font_grande", "FONTE: GRANDE", self.font_size == "grande", (120, 220, 160, 255)),
-            ("a11y_voltar", "VOLTAR AO MENU", False, (180, 160, 255, 255)),
-        ]
-        n = len(opts)
         bw = pw - self.ui(72)
-        bh = self.ui(52)
         bx = x0 + self.ui(36)
         for i, (act, lbl, active, acc) in enumerate(opts):
-            by = y0 + self.ui(90) + i * self.ui(66)
+            by = y0 + header + i * step
             sel = (self.selected_idx % n) == i
             # Destaque extra quando a opção está aplicada
             accent = acc if (active or sel) else (75, 98, 130, 215)
@@ -1194,14 +1226,20 @@ class HudOverlay:
         volta = int(volta_val) if volta_val < 999 else 0
 
         # Linha 1: Nome do robô à esquerda e Placar alinhado à direita
-        draw.text((x0 + 10, y0 + 7), title, font=self._font_title, fill=accent)
+        draw.text((x0 + self.ui(10), y0 + self.ui(7)), title, font=self._font_title, fill=accent)
         score_str = f"{pts} PTS"
-        draw.text((x0 + w - 10, y0 + 5), score_str, font=self._font_score, fill=(255, 238, 150, 255), anchor="ra")
+        draw.text(
+            (x0 + w - self.ui(10), y0 + self.ui(5)),
+            score_str,
+            font=self._font_score,
+            fill=(255, 238, 150, 255),
+            anchor="ra",
+        )
 
         # Linha 2: Barra de vida/bateria + indicador de passo/dano
-        bx0, by0 = x0 + 10, y0 + 32
-        bw = max(110, min(160, w - 165))
-        bh = 16
+        bx0, by0 = x0 + self.ui(10), y0 + self.ui(32)
+        bw = max(self.ui(110), min(self.ui(160), w - self.ui(165)))
+        bh = self.ui(16)
         draw.rounded_rectangle(
             [bx0, by0, bx0 + bw, by0 + bh],
             radius=4,
@@ -1248,22 +1286,24 @@ class HudOverlay:
             )
 
         # Linha 3: Slots de carga (máximo 3 minérios por rota) + status
-        cy = y0 + 55
-        draw.text((x0 + 10, cy), "CARGA:", font=self._font_body, fill=(210, 220, 235, 255))
-        sx = x0 + 64
+        cy = y0 + self.ui(55)
+        draw.text((x0 + self.ui(10), cy), "CARGA:", font=self._font_body, fill=(210, 220, 235, 255))
+        sx = x0 + self.ui(64)
+        slot_step = self.ui(20)
+        slot_size = self.ui(15)
         for slot in range(3):
             filled = slot < carga
             s_fill = (250, 200, 58, 245) if filled else (30, 36, 48, 220)
             s_out = (255, 235, 130, 255) if filled else (85, 96, 115, 200)
             draw.rounded_rectangle(
-                [sx + slot * 20, cy + 1, sx + slot * 20 + 15, cy + 15],
+                [sx + slot * slot_step, cy + 1, sx + slot * slot_step + slot_size, cy + slot_size],
                 radius=3,
                 fill=s_fill,
                 outline=s_out,
                 width=1,
             )
         draw.text(
-            (sx + 64, cy + 1),
+            (sx + self.ui(64), cy + 1),
             f"{carga}/3  [{estado_txt}]",
             font=self._font_small,
             fill=(230, 238, 250, 255),
@@ -1340,7 +1380,8 @@ class HudOverlay:
             label = actor.last_event_text.split("|")[0].strip()
             if len(label) > 28:
                 label = label[:26] + "…"
-            pw = max(92, len(label) * 8 + 16)
+            char_w = max(7, int(round(8 * self.font_scale)))
+            pw = max(self.ui(92), len(label) * char_w + self.ui(16))
             px = max(6, min(self.width - pw - 6, sx - pw // 2))
             draw.rounded_rectangle(
                 [px, py, px + pw, py + 22],
@@ -1369,8 +1410,8 @@ class HudOverlay:
         alfa_tag = "P1 [WASD]" if bridge.mode != GameMode.COM_VS_COM else "COM"
         beta_tag = "P2 [SETAS]" if bridge.mode == GameMode.P1_VS_P2 else "COM"
 
-        card_w = min(375, max(285, int(self.width * 0.34)))
-        card_h = 78
+        card_w = min(self.ui(375), max(self.ui(285), int(self.width * 0.34)))
+        card_h = self.ui(78)
         # Reserva a faixa dos ícones de janela à direita (não cobrir placar do Beta)
         _ix, _iy, _isz, win_w = self._window_controls_layout(self.width)
         beta_right_pad = win_w + 16
@@ -1429,16 +1470,16 @@ class HudOverlay:
             status = "PAUSADO (P continua)"
             s_col = (140, 205, 255, 255)
 
-        draw.text((cmid, 12), status, font=self._font_title, fill=s_col, anchor="ma")
+        draw.text((cmid, self.ui(12)), status, font=self._font_title, fill=s_col, anchor="ma")
         draw.text(
-            (cmid, 35),
+            (cmid, self.ui(35)),
             f"Partida {bridge.round_atual}/{bridge.cfg.num_rounds} ({bridge.vitorias_alfa}x{bridge.vitorias_beta}) | Min: {restantes}",
             font=self._font_small,
             fill=(230, 236, 248, 255),
             anchor="ma",
         )
         draw.text(
-            (cmid, 56),
+            (cmid, self.ui(56)),
             f"Turno {turno} | [P] Pausa [V] Pular vez [R] Novo [M] Menu",
             font=self._font_small,
             fill=(168, 184, 208, 240),
@@ -1551,7 +1592,7 @@ class HudOverlay:
 
         # Overlay central de pausa (some ao despausar)
         if bridge.last_result is None and not bridge.running and partida is not None:
-            mw, mh = min(420, self.width - 48), 150
+            mw, mh = min(self.ui(420), self.width - 48), self.ui(150)
             mx0 = (self.width - mw) // 2
             my0 = (self.height - mh) // 2
             draw.rounded_rectangle(
@@ -1563,14 +1604,14 @@ class HudOverlay:
             )
             mmx = mx0 + mw // 2
             draw.text(
-                (mmx, my0 + 42),
+                (mmx, my0 + self.ui(42)),
                 "PAUSADO",
                 font=self._font_hero,
                 fill=(180, 220, 255, 255),
                 anchor="ma",
             )
             draw.text(
-                (mmx, my0 + 92),
+                (mmx, my0 + self.ui(92)),
                 "[P] ou [Espaco] para continuar",
                 font=self._font_body,
                 fill=(200, 214, 232, 240),
@@ -1579,7 +1620,7 @@ class HudOverlay:
 
         # Modal de fim de partida / rodada
         if bridge.last_result is not None:
-            mw, mh = min(460, self.width - 40), 230
+            mw, mh = min(self.ui(460), self.width - 40), self.ui(230)
             mx0 = (self.width - mw) // 2
             my0 = (self.height - mh) // 2
             draw.rounded_rectangle(
@@ -1590,12 +1631,24 @@ class HudOverlay:
                 width=2,
             )
             mmx = mx0 + mw // 2
-            draw.text((mmx, my0 + 20), f"FIM DA PARTIDA {bridge.round_atual}/{bridge.cfg.num_rounds}", font=self._font_title, fill=(180, 200, 225, 255), anchor="ma")
-            draw.text((mmx, my0 + 48), bridge.result_label(), font=self._font_hero, fill=(255, 222, 88, 255), anchor="ma")
+            draw.text(
+                (mmx, my0 + self.ui(20)),
+                f"FIM DA PARTIDA {bridge.round_atual}/{bridge.cfg.num_rounds}",
+                font=self._font_title,
+                fill=(180, 200, 225, 255),
+                anchor="ma",
+            )
+            draw.text(
+                (mmx, my0 + self.ui(48)),
+                bridge.result_label(),
+                font=self._font_hero,
+                fill=(255, 222, 88, 255),
+                anchor="ma",
+            )
             pts_a = alfa.pontuacao if alfa else 0
             pts_b = beta.pontuacao if beta else 0
             draw.text(
-                (mmx, my0 + 86),
+                (mmx, my0 + self.ui(86)),
                 f"Placar: Alfa {pts_a} pts vs Beta {pts_b} pts  |  Serie: {bridge.vitorias_alfa}x{bridge.vitorias_beta}",
                 font=self._font_body,
                 fill=(235, 242, 252, 255),
@@ -1605,17 +1658,23 @@ class HudOverlay:
                 self._draw_button(
                     draw,
                     "jogo_prox_round",
-                    (mx0 + 28, my0 + 120, mx0 + mw - 28, my0 + 164),
+                    (mx0 + self.ui(28), my0 + self.ui(120), mx0 + mw - self.ui(28), my0 + self.ui(164)),
                     f"PROXIMA PARTIDA ({bridge.round_atual + 1}/{bridge.cfg.num_rounds}) [Enter]",
                     selected=True,
                     accent=(82, 240, 148, 255),
                 )
             else:
-                draw.text((mmx, my0 + 112), bridge.series_summary_label(), font=self._font_title, fill=(95, 245, 165, 255), anchor="ma")
+                draw.text(
+                    (mmx, my0 + self.ui(112)),
+                    bridge.series_summary_label(),
+                    font=self._font_title,
+                    fill=(95, 245, 165, 255),
+                    anchor="ma",
+                )
                 self._draw_button(
                     draw,
                     "jogo_nova_serie",
-                    (mx0 + 28, my0 + 136, mx0 + mw - 28, my0 + 174),
+                    (mx0 + self.ui(28), my0 + self.ui(136), mx0 + mw - self.ui(28), my0 + self.ui(174)),
                     "JOGAR NOVAMENTE [R / Enter]",
                     selected=True,
                     accent=(58, 222, 255, 255),
@@ -1623,7 +1682,7 @@ class HudOverlay:
             self._draw_button(
                 draw,
                 "jogo_menu",
-                (mx0 + 28, my0 + 180, mx0 + mw - 28, my0 + 218),
+                (mx0 + self.ui(28), my0 + self.ui(180), mx0 + mw - self.ui(28), my0 + self.ui(218)),
                 "VOLTAR AO MENU PRINCIPAL [M / ESC]",
                 accent=(200, 210, 228, 255),
             )
@@ -1691,6 +1750,7 @@ class HudOverlay:
                 round(self.volume, 2),
                 self.font_size,
                 round(self.font_scale, 2),
+                round(self.layout_scale, 2),
                 bridge.mode,
                 bridge.round_atual,
                 bridge.cfg.tamanho_idx,
@@ -1722,6 +1782,7 @@ class HudOverlay:
             self.window_maximized,
             self.font_size,
             round(self.font_scale, 2),
+            round(self.layout_scale, 2),
             bridge.running,
             bridge.last_result,
             bridge.round_atual,
