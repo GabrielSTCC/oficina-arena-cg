@@ -102,6 +102,9 @@ class HangarEnvironment:
         self.trim_ew = make_box(0.03, 0.04, self.grid_h, y0=0.14)
         self.corner_post = make_box(0.36, 0.48, 0.36, uv_scale=0.8)
         self.corner_cap = make_box(0.24, 0.06, 0.24, y0=0.48)
+        # Topo do cap do poste de canto (y0=0.48 + sy=0.06) — ancoragem dos abajures.
+        self.corner_post_top_y = 0.54
+        self.corner_post_off = 0.12
 
         # 5. Pilares estruturais nas paredes do hangar + vigas/luminárias no teto
         self.hangar_pillar = make_box(0.55, self.room_h - self.floor_y, 0.55, y0=self.floor_y)
@@ -121,10 +124,22 @@ class HangarEnvironment:
             (glm.vec3(self.cx, 3.8, self.cz - self.room_d * 0.5 + 1.8), win_col),
         ]
 
+    def corner_lamp_bases(self) -> list[glm.vec3]:
+        """Topo dos 4 postes de canto da borda (fora da grade jogável; escala com w×h)."""
+        w, h = self.grid_w, self.grid_h
+        off = self.corner_post_off
+        y = self.corner_post_top_y
+        return [
+            glm.vec3(-off, y, -off),
+            glm.vec3(w + off, y, -off),
+            glm.vec3(-off, y, h + off),
+            glm.vec3(w + off, y, h + off),
+        ]
+
     def _curb_transforms(self) -> list[tuple]:
         w, h = self.grid_w, self.grid_h
         cx, cz = self.cx, self.cz
-        off = 0.12
+        off = self.corner_post_off
         items = [
             (self.curb_ns, glm.translate(glm.mat4(1), glm.vec3(cx, 0.0, -off)), MAT_METAL_ESC),
             (self.curb_ns, glm.translate(glm.mat4(1), glm.vec3(cx, 0.0, h + off)), MAT_METAL_ESC),

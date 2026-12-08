@@ -39,7 +39,7 @@ Leitura visual do hangar: [AMBIENTE_VISUAL.md](AMBIENTE_VISUAL.md).
 |----------|------|
 | Grade 15×9, ocupação | `scene/workshop.py`, `scene/catalog.py` |
 | Hangar (piso, paredes, teto, mureta) | `scene/environment.py` |
-| Catálogo cosy (bancada, base, minério…) | `scene/catalog.py` + OBJ/`assets/gltf` |
+| Catálogo (parede, minério, armadilha, base) | `scene/catalog.py` + glTF/`make_box` |
 | Backface cull “dollhouse” | `GL_CULL_FACE` no draw do hangar |
 | Z-fighting no piso | piso da arena ligeiramente acima do topo da plataforma (`environment.py`) |
 

@@ -55,8 +55,7 @@ Arquivo: `world/core/partida.py` → `Partida.executar_turno`
 | Base Beta | canto oposto `(largura-1, altura-1)` |
 | Defaults | 25 paredes, 6 armadilhas, 25 minérios na 15×9 (3+4+5+6+7); caps UI: 150 paredes / 80 armadilhas |
 
-- Sem colisão robô–robô.  
-- Decoração `LIVRE` (cadeira, planta, luminária) ocupa a cena mas **não** entra na arena → na simulação o robô “atravessa” a malha.
+- Sem colisão robô–robô.
 
 ---
 
@@ -113,7 +112,7 @@ Arquivo: `world/ia/navegacao.py`
 
 | Ação | Efeito |
 |------|--------|
-| Catálogo | bancada/estante → `PAREDE`; minério; armadilha; base; décor → `LIVRE` |
+| Catálogo | parede → `PAREDE` (holograma); minério; armadilha; base |
 | **P** / Espaço | sync cena → partida (pause/resume) |
 | **R** | reinicia a partir da cena |
 | Título da janela | placar, bateria, carga, turno; no fim: vencedor e volta à edição |

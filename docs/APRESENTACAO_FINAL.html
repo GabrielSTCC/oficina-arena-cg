@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Oficina Arena — Apresentação CG</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #18222d;
+    --text: #e8eef5;
+    --muted: #9db0c3;
+    --accent: #3ec8ff;
+    --accent2: #ffb347;
+    --line: #2a3a4a;
+    --code-bg: #0b1016;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Helvetica Neue", sans-serif; }
+  #deck { height: 100%; display: flex; flex-direction: column; }
+  .slide {
+    display: none; flex: 1; padding: 2.4rem 3.2rem 1.8rem; max-width: 1180px;
+    margin: 0 auto; width: 100%; flex-direction: column; justify-content: center;
+    gap: 1rem; overflow: auto;
+  }
+  .slide.active { display: flex; }
+  h1 { font-size: 2.55rem; margin: 0; line-height: 1.18; letter-spacing: -0.02em; }
+  h2 { font-size: 1.85rem; margin: 0; color: var(--accent); line-height: 1.2; }
+  h3 { font-size: 1.08rem; margin: 0 0 .45rem; color: var(--accent2); }
+  p, li { font-size: 1.08rem; line-height: 1.5; color: var(--text); }
+  .sub { color: var(--muted); font-size: 1.06rem; margin: 0; line-height: 1.45; }
+  ul, ol { margin: .1rem 0 0; padding-left: 1.3rem; }
+  li { margin: .32rem 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 1.1rem 1.25rem;
+  }
+  .card p { margin: .45rem 0 0; }
+  .card p:first-of-type { margin-top: .15rem; }
+  .code, pre.code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px;
+    padding: .85rem 1rem; font-size: .86rem; color: #c5e4ff; overflow-x: auto;
+    line-height: 1.45; margin: 0; white-space: pre;
+  }
+  .code .kw { color: #ff79c6; }
+  .code .fn { color: #50fa7b; }
+  .code .st { color: #f1fa8c; }
+  .code .cm { color: #6272a4; }
+  .code .nu { color: #bd93f9; }
+  .code .cap { display: block; color: var(--muted); font-size: .78rem; margin-bottom: .35rem;
+    font-family: "Segoe UI", sans-serif; letter-spacing: .03em; }
+  .nota {
+    margin-top: .15rem; background: #121a22; border-left: 4px solid var(--accent2);
+    padding: .9rem 1.1rem; border-radius: 0 14px 14px 0; font-size: 1.05rem;
+    color: #d7e2ec; line-height: 1.5;
+  }
+  .shots { display: flex; gap: .85rem; flex-wrap: wrap; align-items: stretch; }
+  .shot {
+    flex: 1 1 180px; min-width: 160px; background: #0b1016; border: 1px solid var(--line);
+    border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .shot img {
+    width: 100%; height: 150px; object-fit: cover; object-position: center;
+    display: block; background: #000;
+  }
+  .shot figcaption {
+    padding: .45rem .65rem; font-size: .82rem; color: var(--muted); line-height: 1.3;
+  }
+  .shot.tall img { height: 190px; }
+  .bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .7rem 1.4rem; border-top: 1px solid var(--line); background: #0c1117;
+    font-size: .92rem; color: var(--muted);
+  }
+  .bar kbd { background: #1c2833; border: 1px solid var(--line); border-radius: 4px; padding: .15rem .4rem; color: var(--text); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 1.02rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: .65rem .5rem; text-align: left; vertical-align: top; }
+  th { color: var(--accent); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .title-meta { margin-top: .2rem; color: var(--muted); font-size: 1.02rem; line-height: 1.45; }
+  .split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 1.1rem; align-items: start; }
+  @media (max-width: 900px) {
+    .slide { padding: 1.4rem 1.2rem; gap: .85rem; }
+    .grid2, .grid3, .split { grid-template-columns: 1fr; }
+    h1 { font-size: 1.8rem; } h2 { font-size: 1.4rem; }
+    .shot img { height: 140px; }
+  }
+  @media print {
+    .bar { display: none; }
+    .slide { display: flex !important; page-break-after: always; min-height: 100vh; }
+  }
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 0 -->
+<section class="slide active">
+  <h1>Oficina Arena</h1>
+  <p class="sub">Ambiente 3D customizável · Computação Gráfica · UFC Russas</p>
+  <div class="card">
+    <p><strong>Gabriel Santos Teixeira</strong> e <strong>Eloi Teles de Morais Neto</strong> — equipe do projeto</p>
+  </div>
+  <p class="title-meta">Prof. Rafael Ivo · Python + OpenGL 3.3 + GLFW + PyGLM + NumPy + Pillow</p>
+  <div class="split">
+    <div class="nota">
+      A ideia da Oficina Arena é bem direta: entramos num hangar 3D fechado, montamos o mapa com um catálogo de objetos
+      e depois vemos dois robôs jogarem uma partida de mineração naquela grade. O que vale para a disciplina, porém,
+      não é o placar — é o caminho gráfico: OpenGL moderno, modelagem, transformações, câmera, luz, textura, materiais
+      e a forma como a pessoa interage com a cena.
+    </div>
+    <figure class="shot tall">
+      <img src="assets/slide_arena.jpg" alt="Hangar 15×9 em execução" />
+      <figcaption>Print real da arena 15×9 em execução</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="slide">
+  <h2>1. Tema e adaptação</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>O que o enunciado pedia</h3>
+      <p>Um ambiente fechado que pudesse ser customizado, com catálogo de cinco a oito objetos, transformações T/R/S,
+      câmera, iluminação Phong e uma interação confortável — no espírito de organização / “cosy”.</p>
+    </div>
+    <div class="card">
+      <h3>Para onde levamos</h3>
+      <p>Em vez de um quarto genérico, construímos um hangar industrial sci-fi de mineração. As paredes, os minérios e
+      as armadilhas deixam de ser só enfeite: elas mudam o caminho e o custo da partida. A lógica de IA veio do Arena Bot
+      (PP01) em <code>world/</code>; o desenho ficou em <code>gfx/</code> e <code>scene/</code>.</p>
+    </div>
+  </div>
+  <div class="nota">
+    Assim o trabalho fica original sem sair do escopo: a nota de CG continua olhando para o que é modelado, iluminado
+    e manipulado na tela, enquanto a partida só motiva o cenário.
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>2. Arquitetura e stack</h2>
+  <p class="sub">Desde o começo tentamos não misturar “desenhar” com “decidir a jogada”.</p>
+  <pre class="code"><span class="cap">organização do repositório</span>app/     → janela GLFW, input e estados (tutorial → menu → jogo → vitória)
+gfx/     → shaders, câmera, malhas, texturas, HUD, sombra e pós
+scene/   → hangar, catálogo, objetos, robôs Mixamo, moeda
+world/   → grade, A*, Minimax, bateria — sem OpenGL
+audio/   → pygame.mixer só para som</pre>
+  <p>Na prática usamos <strong>Python</strong>, <strong>OpenGL 3.3 core</strong> via PyOpenGL, <strong>GLFW</strong> para janela e mouse,
+  <strong>PyGLM</strong> para matrizes, NumPy, Pillow no HUD e pygame só no áudio.</p>
+  <div class="nota">
+    Resumindo o raciocínio: <em>gfx</em> pinta, <em>scene</em> descreve o que existe no hangar, <em>world</em> só calcula a partida.
+    Isso facilitou testar luz e câmera sem reabrir a IA a cada mudança visual.
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <h2>3. Modelagem 3D — como cada coisa nasceu</h2>
+  <div class="split">
+    <div>
+      <div class="card">
+        <h3>Como fizemos</h3>
+        <p>Grande parte do cenário nasce de primitivas em <code>gfx/primitives.py</code>. A luminária, por exemplo,
+        é montada em <code>workshop.py</code> com cilindro, cone e esfera — cada parte com material próprio.
+        Bases e minérios vieram de glTF; os robôs são clips Mixamo em NPZ.</p>
+      </div>
+      <pre class="code" style="margin-top:.85rem"><span class="cap">scene/workshop.py — _build_luminaria_parts</span><span class="kw">def</span> <span class="fn">_build_luminaria_parts</span>() -&gt; list[tuple[Mesh, Material]]:
+    base = <span class="fn">make_cylinder</span>(<span class="nu">0.12</span>, <span class="nu">0.04</span>, y0=<span class="nu">0.0</span>)
+    haste = <span class="fn">make_cylinder</span>(<span class="nu">0.035</span>, <span class="nu">0.55</span>, y0=<span class="nu">0.04</span>)
+    abajur = <span class="fn">make_cone</span>(<span class="nu">0.28</span>, <span class="nu">0.22</span>, y0=<span class="nu">0.52</span>, invert=<span class="kw">True</span>)
+    bulbo = <span class="fn">make_sphere</span>(<span class="nu">0.07</span>, y_center=<span class="nu">0.58</span>)
+    <span class="kw">return</span> [(base, MAT_LUMINARIA_HASTE), (haste, …),
+            (abajur, MAT_LUMINARIA_ABAJUR), (bulbo, MAT_LUMINARIA_BULBO)]</pre>
+    </div>
+    <div>
+      <figure class="shot tall">
+        <img src="assets/slide_robo.jpg" alt="Robô na base" />
+        <figcaption>Robô Mixamo na base — print da execução</figcaption>
+      </figure>
+      <div class="nota" style="margin-top:.85rem">
+        O Mixamo “andava sozinho” por root motion; resolvemos com <code>make_in_place</code>.
+        Texturas invertidas pediram flip Y e paths unificados.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <h2>4. Transformações geométricas (T · R · S)</h2>
+  <div class="split">
+    <div class="card">
+      <h3>Como funciona na prática</h3>
+      <p>Todo objeto da grade passa por <code>scene/placeable.py</code>. Primeiro ele vai para o centro da célula,
+      depois gira no eixo Y com Q/E e, se fizer sentido, muda de escala. A matriz modelo é
+      <code>M = T · R_y · S</code>, montada com PyGLM — o pipeline clássico da disciplina.</p>
+      <pre class="code" style="margin-top:.8rem"><span class="cap">scene/placeable.py — model_matrix</span>pos = <span class="fn">cell_to_world</span>(cx, cy)          <span class="cm"># T → (x+0.5, 0, y+0.5)</span>
+m = glm.<span class="fn">translate</span>(glm.mat4(<span class="nu">1.0</span>), pos)
+m = glm.<span class="fn">rotate</span>(m, glm.<span class="fn">radians</span>(self.yaw_deg), glm.vec3(<span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">0</span>))
+m = glm.<span class="fn">scale</span>(m, glm.vec3(self.scale))
+<span class="kw">return</span> m                            <span class="cm"># M = T · R_y · S</span></pre>
+    </div>
+    <div class="card">
+      <h3>Para quê, e onde travamos</h3>
+      <p>Isso cobre o critério de transformações e deixa a pessoa ajustar o mapa na pausa.
+      No começo a origem da célula e a ordem das matrizes confundiam o resultado; padronizamos
+      sempre o centro da célula e yaw só em Y. Nos minérios ainda há um “bob” leve, sem bagunçar o T/R/S.</p>
+      <figure class="shot" style="margin-top:.9rem">
+        <img src="assets/slide_partida.jpg" alt="Objetos na grade" />
+        <figcaption>Objetos já transformados na grade — print do jogo</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>5. Catálogo — os cinco objetos</h2>
+  <table>
+    <tr><th>Objeto</th><th>De onde veio</th><th>O que faz na cena</th></tr>
+    <tr><td>Parede</td><td>primitiva que vira holograma e trilhos</td><td>bloqueia o caminho dos robôs</td></tr>
+    <tr><td>Minério</td><td>malha glTF com tipos e valores</td><td>coleta, pontos e carga</td></tr>
+    <tr><td>Armadilha</td><td>caixa texturizada com emissivo</td><td>gasta o dobro de bateria</td></tr>
+    <tr><td>Base</td><td>glTF travada (Alfa e Beta)</td><td>entrega e recarga</td></tr>
+    <tr><td>Luminária</td><td>cilindro + cone + esfera</td><td>decora e emite luz pontual nos postes</td></tr>
+  </table>
+  <div class="shots" style="margin-top:.4rem">
+    <figure class="shot"><img src="assets/slide_partida.jpg" alt="Catálogo em jogo" /><figcaption>Minérios, paredes e bases na partida</figcaption></figure>
+    <figure class="shot"><img src="assets/slide_jogo.jpg" alt="Hangar com props" /><figcaption>Hangar com props e grade</figcaption></figure>
+  </div>
+  <div class="nota">
+    Com esses cinco itens fechamos o mínimo do enunciado. A luminária foi um exercício especial: três primitivas,
+    três materiais — e hoje mora no topo dos postes de canto, fora das células jogáveis.
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <h2>6. Câmera</h2>
+  <div class="split">
+    <div>
+      <p>Em <code>gfx/camera.py</code> (acionada pelo loop em <code>application.py</code>) existem três modos.
+      A planta usa ortográfica; a orbital e a de seguir usam perspectiva com <code>lookAt</code>.</p>
+      <pre class="code"><span class="cap">gfx/camera.py — view_proj (trecho)</span><span class="kw">if</span> self.mode == CameraMode.PLANTA:
+    eye = center + glm.vec3(<span class="nu">0</span>, <span class="nu">22</span>, <span class="nu">0.01</span>)
+    view = glm.<span class="fn">lookAt</span>(eye, center, glm.vec3(<span class="nu">0</span>, <span class="nu">0</span>, -<span class="nu">1</span>))
+    proj = glm.<span class="fn">ortho</span>(-half_w, half_w, -half_h, half_h, <span class="nu">0.1</span>, <span class="nu">80</span>)
+<span class="kw">elif</span> self.mode == CameraMode.SEGUIR:
+    view = glm.<span class="fn">lookAt</span>(eye, self.follow_pos + …)
+    proj = glm.<span class="fn">perspective</span>(glm.<span class="fn">radians</span>(<span class="nu">55</span>), …)
+<span class="kw">else</span>:  <span class="cm"># ORBITAL</span>
+    view = glm.<span class="fn">lookAt</span>(eye, center, glm.vec3(<span class="nu">0</span>, <span class="nu">1</span>, <span class="nu">0</span>))
+    proj = glm.<span class="fn">perspective</span>(glm.<span class="fn">radians</span>(<span class="nu">50</span>), …)</pre>
+      <div class="nota" style="margin-top:.75rem">
+        O fantasma falhava em vista rasante — resolvemos com raio ∩ plano Y=0 e, na demo, planta/orbital estável.
+      </div>
+    </div>
+    <div class="shots" style="flex-direction:column">
+      <figure class="shot"><img src="assets/slide_planta.jpg" alt="Câmera planta" /><figcaption>1 · Planta</figcaption></figure>
+      <figure class="shot"><img src="assets/slide_orbital.jpg" alt="Câmera orbital" /><figcaption>2 · Orbital</figcaption></figure>
+      <figure class="shot"><img src="assets/slide_seguir.jpg" alt="Câmera seguir" /><figcaption>3 · Seguir</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <h2>7. Texturas</h2>
+  <div class="split">
+    <div>
+      <p>O carregamento real está em <code>gfx/texture.py</code> (o hangar chama isso a partir de
+      <code>workshop.py</code> / materiais do <code>environment</code>). Abrimos o PNG, fazemos flip Y,
+      geramos mipmaps, limitamos o tamanho e guardamos em cache.</p>
+      <pre class="code"><span class="cap">gfx/texture.py — load_texture (trecho)</span>img = Image.<span class="fn">open</span>(path).<span class="fn">convert</span>(<span class="st">"RGBA"</span>)
+<span class="kw">if</span> max_size <span class="kw">and</span> (img.width &gt; max_size <span class="kw">or</span> img.height &gt; max_size):
+    img = img.<span class="fn">resize</span>((nw, nh), Image.LANCZOS)
+img = img.<span class="fn">transpose</span>(Image.FLIP_TOP_BOTTOM)   <span class="cm"># PNG × OpenGL</span>
+glTexParameteri(…, GL_LINEAR_MIPMAP_LINEAR)
+glTexImage2D(…)
+glGenerateMipmap(GL_TEXTURE_2D)
+_CACHE[key] = tid</pre>
+    </div>
+    <div>
+      <figure class="shot tall">
+        <img src="assets/slide_arena.jpg" alt="Texturas do hangar" />
+        <figcaption>Piso, painéis, hazard e metais texturizados</figcaption>
+      </figure>
+      <div class="nota" style="margin-top:.75rem">
+        No começo as texturas sumiam ou vinham invertidas. Unificar paths, flip Y e
+        <code>max_size</code> no load estabilizou o visual.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <h2>8. Iluminação (Phong / Blinn-Phong)</h2>
+  <div class="split">
+    <div>
+      <p>No fragment shader a especular usa half-vector — Blinn-Phong de verdade, mesmo o arquivo se chamando
+      <code>phong.frag</code>. Tem ambiente hemisférico, difusa, direcional da janela e até 16 pontuais.</p>
+      <pre class="code"><span class="cap">gfx/shaders/phong.frag — especular + pontuais</span>vec3 H = <span class="fn">normalize</span>(Ldir + V);                 <span class="cm">// Blinn-Phong</span>
+<span class="kw">float</span> spec = <span class="fn">pow</span>(<span class="fn">max</span>(<span class="fn">dot</span>(N, H), <span class="nu">0.0</span>), uShininess);
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="nu">0</span>; i &lt; <span class="nu">16</span>; ++i) {
+    <span class="kw">if</span> (i &gt;= uNumPoints) <span class="kw">break</span>;
+    vec3 Hp = <span class="fn">normalize</span>(L + V);
+    color += atten * (d * base + s * uKs);
+}</pre>
+      <div class="nota" style="margin-top:.75rem">
+        Phong + sombra + bloom juntos quebravam a imagem. Fechamos o Phong primeiro; só depois sombra e pós.
+        Se passar de 16 pontuais, priorizamos as mais perto da câmera.
+      </div>
+    </div>
+    <figure class="shot tall">
+      <img src="assets/slide_orbital.jpg" alt="Iluminação no hangar" />
+      <figcaption>Janela, emissivos e pontuais na orbital</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <h2>9. Materiais</h2>
+  <div class="split">
+    <div>
+      <p>Em <code>gfx/mesh.py</code> o material carrega Kd, Ks, shininess e emissive — e pode apontar textura,
+      normal e emissive map. Assim o mesmo shader responde de jeitos diferentes.</p>
+      <pre class="code"><span class="cap">gfx/mesh.py — Material</span><span class="kw">@dataclass</span>
+<span class="kw">class</span> <span class="fn">Material</span>:
+    kd: glm.vec3
+    ks: glm.vec3 = <span class="kw">None</span>
+    shininess: <span class="kw">float</span> = <span class="nu">32.0</span>
+    texture_id: <span class="kw">int</span> | <span class="kw">None</span> = <span class="kw">None</span>
+    normal_id: <span class="kw">int</span> | <span class="kw">None</span> = <span class="kw">None</span>
+    emissive: glm.vec3 = <span class="kw">None</span>
+    triplanar_scale: <span class="kw">float</span> = <span class="nu">0.0</span></pre>
+      <div class="nota" style="margin-top:.75rem">
+        Com um único Kd a luminária parecia plástico. Partimos haste, abajur e bulbo e calibramos Ks/shininess na mão.
+      </div>
+    </div>
+    <figure class="shot tall">
+      <img src="assets/slide_jogo.jpg" alt="Materiais distintos" />
+      <figcaption>Metal, hazard, holograma e emissivos na mesma cena</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <h2>10. Arena e estrutura — borda, postes e abajures</h2>
+  <div class="split">
+    <div>
+      <p><code>environment.py</code> fecha o hangar e expõe os quatro postes de canto. Os abajures sentam no topo do cap
+      — fora da grade — com posição proporcional a W×H.</p>
+      <pre class="code"><span class="cap">scene/environment.py — corner_lamp_bases</span><span class="kw">def</span> <span class="fn">corner_lamp_bases</span>(self) -&gt; list[glm.vec3]:
+    w, h = self.grid_w, self.grid_h
+    off, y = self.corner_post_off, self.corner_post_top_y  <span class="cm"># 0.12, 0.54</span>
+    <span class="kw">return</span> [
+        glm.vec3(-off, y, -off),
+        glm.vec3(w + off, y, -off),
+        glm.vec3(-off, y, h + off),
+        glm.vec3(w + off, y, h + off),
+    ]</pre>
+      <div class="nota" style="margin-top:.75rem">
+        No começo a luminária ia na célula (1,1) e poluía o mapa. Tiramos do occupancy e ancoramos nos postes;
+        no resize as bases locked ficam, e os abajures são recalculados.
+      </div>
+    </div>
+    <figure class="shot tall">
+      <img src="assets/slide_arena.jpg" alt="Borda e hangar" />
+      <figcaption>Borda hazard e hangar fechado — print 15×9</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <h2>11. Interação e gameplay</h2>
+  <div class="split">
+    <div>
+      <p>O fluxo vive em <code>application.py</code> com HUD em Pillow (<code>gfx/hud.py</code>). Na pausa: catálogo,
+      fantasma, clique, Delete, Q/E. Na partida: turnos, bateria, coleta. O HUD só redesenha quando o estado muda.</p>
+      <pre class="code"><span class="cap">gfx/hud.py — redraw sob demanda</span>sig = self.<span class="fn">_compute_state_sig</span>(state, bridge, …)
+<span class="kw">if</span> self._dirty <span class="kw">or</span> sig != self._last_state_sig:
+    self._dirty = <span class="kw">False</span>
+    arr = self.<span class="fn">_render_hud_image</span>(…)
+    glTexSubImage2D(GL_TEXTURE_2D, <span class="nu">0</span>, <span class="nu">0</span>, <span class="nu">0</span>, w, h, …, arr)</pre>
+      <div class="nota" style="margin-top:.75rem">
+        Fantasma em câmera baixa → plano Y=0. Seed apagava edição → locked / user_placed / procedural.
+      </div>
+    </div>
+    <div class="shots" style="flex-direction:column">
+      <figure class="shot"><img src="assets/slide_hud.jpg" alt="HUD seleção" /><figcaption>HUD / seleção de robô</figcaption></figure>
+      <figure class="shot"><img src="assets/slide_partida.jpg" alt="Partida" /><figcaption>Partida com feedback na tela</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <h2>12. Otimização — o que fizemos para rodar melhor</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Técnicas que estão no código</h3>
+      <p>Cacheamos o hangar por tamanho da grade; segmentos de parede só recalculam com dirty flag;
+      dollhouse culling nas paredes; texturas com cache e <code>max_size</code>; no máx. 16 pontuais;
+      preload de walk/idle/kneel e <code>release_meshes</code> na dança; HUD dirty; áudio em cache.</p>
+    </div>
+    <div class="card">
+      <h3>Por que isso foi necessário</h3>
+      <p>NPZ, texturas e multi-passe de sombra/bloom pesam rápido. Sem isso a vitória estourava VRAM
+      e o HUD gastava CPU à toa. A saída foi pré-carregar só a locomoção e liberar a dança na GPU depois.</p>
+      <figure class="shot" style="margin-top:.7rem">
+        <img src="assets/slide_vitoria.jpg" alt="Vitória" />
+        <figcaption>Vitória / dança — clip liberado com release_meshes</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <h2>13. Critérios × o que mostramos</h2>
+  <table>
+    <tr><th>Critério</th><th>Pts</th><th>Onde isso aparece no projeto</th></tr>
+    <tr><td>Modelagem + T/R/S</td><td>2,5</td><td>Hangar, cinco objetos, primitivas e glTF, matrizes T·R·S</td></tr>
+    <tr><td>Câmera</td><td>1,5</td><td>Planta, orbital e seguir</td></tr>
+    <tr><td>Iluminação + materiais</td><td>2,5</td><td>Blinn-Phong, direcional e pontuais, Kd/Ks/emissive, texturas</td></tr>
+    <tr><td>Interação</td><td>2,0</td><td>Catálogo com fantasma verde e vermelho</td></tr>
+    <tr><td>Criatividade / código</td><td>1,5</td><td>POO, tema oficina+arena, hologramas, Mixamo, otimizações</td></tr>
+  </table>
+  <div class="nota">
+    A fórmula da disciplina é Nota = (Aplicação × Apresentação) / 10. Os dois apresentam, e a demo ao vivo
+    é o momento de apontar cada critério na tela. No envio ainda entram ZIP no SIGAA, link de assets liberado
+    e o link do vídeo nas observações.
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <h2>14. Demo ao vivo — a ordem que vamos seguir</h2>
+  <div class="split">
+    <ol>
+      <li>Começamos na orbital: hangar, borda hazard, postes de canto e abajures no topo.</li>
+      <li>Passamos pelas câmeras <kbd>1</kbd>, <kbd>2</kbd> e <kbd>3</kbd>.</li>
+      <li>Aproximamos a Base Alfa e o poste com a luminária.</li>
+      <li>Pausamos, abrimos o catálogo e colocamos uma parede — verde quando pode, vermelho quando não.</li>
+      <li>Damos play e acompanhamos coleta, HUD e, se aparecer, o custo da armadilha.</li>
+      <li>Se sobrar tempo, chegamos na vitória e na dança Mixamo.</li>
+    </ol>
+    <figure class="shot tall">
+      <img src="assets/slide_seguir.jpg" alt="Demo seguir" />
+      <figcaption>Um dos modos que mostramos na demo</figcaption>
+    </figure>
+  </div>
+  <div class="nota">Arquivo de código só abrimos se o professor pedir — a lista está no próximo slide.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <h2>15. Onde isso vive no código</h2>
+  <p class="sub">Se precisarmos abrir o editor, estes são os atalhos mais honestos.</p>
+  <pre class="code">scene/catalog.py        → os cinco itens do catálogo
+scene/environment.py    → hangar, borda e âncoras dos abajures
+scene/workshop.py       → seed, luzes, hologramas, luminária em primitivas
+scene/placeable.py      → T · R · S
+gfx/primitives.py       → caixa, cilindro, cone, esfera
+gfx/texture.py          → load, cache, mipmaps, max_size
+gfx/mesh.py             → Material (Kd/Ks/emissive)
+gfx/shaders/phong.*     → Blinn-Phong
+gfx/camera.py           → três modos (usados em application.py)
+gfx/hud.py              → HUD Pillow com redraw dirty
+gfx/anim_clip.py        → Mixamo NPZ, preload e release
+app/application.py      → loop GLFW e estados</pre>
+  <div class="nota">
+    A pasta <code>world/</code> é a lógica da partida e da IA. Só faz sentido abrir se perguntarem por isso;
+    o miolo de Computação Gráfica está em <code>gfx/</code> e <code>scene/</code>.
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <h2>Encerramento</h2>
+  <div class="split">
+    <div>
+      <p>No fim das contas, o que construímos foi um hangar 3D fechado, com catálogo de cinco objetos —
+      inclusive a luminária feita de primitivas e pousada nos postes de canto — e um pipeline OpenGL 3.3
+      que carrega transformações, três câmeras, Blinn-Phong, texturas, materiais e interação com feedback claro.</p>
+      <p>Pelo caminho otimizamos caches, culling, limite de luzes, preload e release de animação e HUD dirty,
+      porque o projeto precisava continuar jogável com assets pesados. A partida de mineração existe para
+      dar vida ao cenário; a nota, porém, permanece em Computação Gráfica.</p>
+      <p style="margin-top:1.1rem;font-size:1.3rem;color:var(--accent)">Obrigado — ficamos abertos a perguntas.</p>
+    </div>
+    <figure class="shot tall">
+      <img src="assets/slide_vitoria.jpg" alt="Encerramento visual" />
+      <figcaption>Frame da execução — vitória</figcaption>
+    </figure>
+  </div>
+</section>
+
+<div class="bar">
+  <span>← → ou Espaço · <kbd>Home</kbd>/<kbd>End</kbd></span>
+  <span id="counter">1 / 17</span>
+</div>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let i = 0;
+const counter = document.getElementById('counter');
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle('active', k === i));
+  counter.textContent = `${i + 1} / ${slides.length}`;
+}
+document.addEventListener('keydown', (e) => {
+  if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+});
+show(0);
+</script>
+</body>
+</html>
