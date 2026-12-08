@@ -119,12 +119,15 @@ Também há atalhos de janela: Alt+F4 fechar, Alt+F9 minimizar, Alt+F10 maximiza
 
 ### 5.2. Como executar (ambiente e terminal)
 
+A entrega oficial do código é o **ZIP anexo no SIGAA** (GitHub/Drive não substituem esse anexo). Assets grandes, se não estiverem no ZIP, vêm por **link** nas observações.
+
 ```bash
-git clone https://github.com/GabrielSTCC/oficina-arena-cg.git
-cd oficina-arena-cg
+unzip oficina-arena-sprint3-codigo-docs.zip
+cd oficina-arena-sprint3-codigo-docs   # ajuste o nome da pasta
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+# Se houver link de assets grandes, extraia-os em assets/ antes de jogar
 python main.py
 ```
 

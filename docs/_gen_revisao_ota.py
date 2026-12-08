@@ -698,7 +698,7 @@ def main() -> None:
     story.append(
         P(
             "Cobertura atual vs. enunciado: hangar fechado; 5 objetos; T/R/S; 3 câmeras; Phong multi-luz; fantasma; "
-            "POO + tema original. Entregáveis externos: ZIP SIGAA + link de vídeo + ambos apresentarem.",
+            "POO + tema original. Entrega: ZIP de código no SIGAA + link de assets grandes (se preciso) + vídeo; ambos apresentam.",
             "Note",
         )
     )
@@ -746,7 +746,7 @@ def main() -> None:
     story.extend(
         bullets(
             [
-                "Anexar código-fonte no SIGAA (não só GitHub).",
+                "Anexar código-fonte no SIGAA — GitHub/Drive NÃO são aceitos como envio do código.",
                 "Link de assets grandes com acesso liberado.",
                 "Link do vídeo de execução (Drive/YouTube etc.).",
                 "Slides/PDF de apoio (APRESENTACAO_FINAL) e ambos falando.",

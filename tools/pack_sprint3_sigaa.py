@@ -95,9 +95,10 @@ def main() -> None:
     assets = light_dir / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     (assets / "LEIA-ME_ASSETS.txt").write_text(
-        "Assets (NPZ, glTF, texturas, audio) nao incluidos neste ZIP.\n"
-        "Baixe o repositorio completo:\n"
-        "https://github.com/GabrielSTCC/oficina-arena-cg\n",
+        "Assets grandes (NPZ, glTF, texturas, audio) nao incluidos neste ZIP de codigo.\n"
+        "Obtenha os assets pelo link indicado nas observacoes do SIGAA (acesso liberado).\n"
+        "O codigo-fonte da entrega e este ZIP anexado no SIGAA.\n"
+        "GitHub/Drive NAO substituem o anexo do codigo no SIGAA.\n",
         encoding="utf-8",
     )
     full_zip, light_zip = OUT / f"{FULL}.zip", OUT / f"{LIGHT}.zip"

@@ -11,7 +11,7 @@
 - **Disciplina:** Computação Gráfica (UFC Russas) — Prof. Rafael Ivo  
 - **Equipe:** Gabriel Santos Teixeira · Eloi Teles de Morais Neto  
 - **Stack:** Python · OpenGL 3.3 · GLFW · PyGLM · NumPy · Pillow · pygame (áudio)  
-- **Repo GitHub:** https://github.com/GabrielSTCC/oficina-arena-cg  
+- **Backup Git (equipe):** https://github.com/GabrielSTCC/oficina-arena-cg — **não** é a forma de entrega do código (anexo SIGAA).  
 - **Apresentação final:**  
   - `docs/APRESENTACAO_FINAL.html` (deck navegável, 17 slides)  
   - `docs/APRESENTACAO_FINAL.pdf` (A4 landscape, 1 slide/página)  
@@ -93,7 +93,7 @@ Chromium local: `/home/gabriel/.local/bin/chromium`.
 
 - Apresentação HTML + PDF **atualizados** com texto oral, design aberto, **código real** e **prints reais**.
 - Jogo: luminárias nos postes de canto; tutorial legível.
-- Pendência humana: Gabriel/Eloi **revisarem** slides e demo ao vivo; empacote SIGAA / vídeo ainda são entrega externa.
+- Pendência humana: Gabriel/Eloi **revisarem** slides e demo ao vivo; ZIP de código no SIGAA (obrigatório) / link de assets grandes se preciso / vídeo; GitHub não substitui o anexo.
 
 ---
 
@@ -103,7 +103,7 @@ Chromium local: `/home/gabriel/.local/bin/chromium`.
 2. **Validar cobertura** pedida: modelagem 3D, T·R·S, câmera e textura — confirmar se os trechos/prints bastam ou se falta slide/imagem.
 3. Se quiser **captura ao vivo** nova (pós-mudança dos abajures), rodar o jogo e substituir `docs/assets/slide_*.jpg`.
 4. Opcional: regenerar `REVISAO_OTA` se quiser alinhar o texto da luminária.
-5. Entrega: ZIP SIGAA + link do repo + link do vídeo; ambos apresentam.
+5. Entrega: **ZIP de código anexo no SIGAA** (GitHub/Drive não valem como envio do código) + link de **assets grandes** se necessário + link do **vídeo**; ambos apresentam.
 
 ---
 

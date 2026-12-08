@@ -4,6 +4,8 @@ Ambiente 3D (galpão / hangar sci-fi, grade **15×9**) com catálogo de objetos,
 
 Disciplina: **Computação Gráfica** (UFC Russas) · stack: **Python + OpenGL 3.3 + GLFW + PyGLM**.
 
+**Entrega acadêmica:** código-fonte em **ZIP anexo no SIGAA**. GitHub/Drive **não** substituem o anexo do código; link só para **assets grandes** (se necessário) e para o vídeo.
+
 ## Como rodar
 
 Requisitos: **Python 3.11+**, driver com **OpenGL 3.3+**, Linux/Windows/macOS.

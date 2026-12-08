@@ -45,9 +45,10 @@ copy_tree "${OUT_DIR}/${FULL_NAME}" 0
 copy_tree "${OUT_DIR}/${LIGHT_NAME}" 1
 mkdir -p "${OUT_DIR}/${LIGHT_NAME}/assets"
 printf '%s\n' \
-  "Assets (NPZ, glTF, texturas, audio) nao incluidos neste ZIP." \
-  "Baixe o repositorio completo:" \
-  "https://github.com/GabrielSTCC/oficina-arena-cg" \
+  "Assets grandes (NPZ, glTF, texturas, audio) nao incluidos neste ZIP de codigo." \
+  "Obtenha os assets pelo link indicado nas observacoes do SIGAA (acesso liberado)." \
+  "O codigo-fonte da entrega e este ZIP anexado no SIGAA." \
+  "GitHub/Drive NAO substituem o anexo do codigo no SIGAA." \
   > "${OUT_DIR}/${LIGHT_NAME}/assets/LEIA-ME_ASSETS.txt"
 
 cd "${OUT_DIR}"
@@ -60,7 +61,7 @@ LIGHT_MB=$(du -m "${LIGHT_NAME}.zip" | awk '{print $1}')
 echo "FULL  ${FULL_NAME}.zip  (${FULL_MB} MiB)"
 echo "LIGHT ${LIGHT_NAME}.zip (${LIGHT_MB} MiB)"
 if (( FULL_MB > THRESHOLD_MB )); then
-  echo "AVISO: ZIP completo > ${THRESHOLD_MB} MiB — use o LIGHT no SIGAA + link GitHub."
+  echo "AVISO: ZIP completo > ${THRESHOLD_MB} MiB — use o LIGHT no SIGAA + link dos assets grandes (nao GitHub como entrega de codigo)."
   echo "RECOMENDADO: ${OUT_DIR}/${LIGHT_NAME}.zip"
 else
   echo "RECOMENDADO: ${OUT_DIR}/${FULL_NAME}.zip"
