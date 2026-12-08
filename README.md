@@ -1,6 +1,6 @@
 # Oficina Arena — Computação Gráfica
 
-Ambiente 3D (galpão / hangar sci-fi, grade **15×9**) com catálogo de objetos, iluminação **Phong**, três câmeras, menus/HUD, robôs animados (Mixamo) e reuso da **IA do Arena Bot** (PP01): A*, estratégia e partida.
+Ambiente 3D (galpão / hangar sci-fi, grade **15×9**) com catálogo de objetos, iluminação **Phong**, três câmeras, menus/HUD, robôs animados (clipes NPZ) e módulo de decisão / lógica de partida de outro trabalho (**disciplina de IA**, PP01): A*, estratégia e partida.
 
 Disciplina: **Computação Gráfica** (UFC Russas) · stack: **Python + OpenGL 3.3 + GLFW + PyGLM**.
 
@@ -41,7 +41,7 @@ Detalhes de lógica: [docs/LOGICA_DO_JOGO.md](docs/LOGICA_DO_JOGO.md).
 app/           # Loop GLFW, estados (menu, seleção, jogo, vitória)
 gfx/           # Shaders Phong/HUD, malhas, texturas, câmera, clips NPZ
 scene/         # Hangar, oficina, catálogo, robôs, moeda
-world/         # core + ia do Arena Bot (sem UI Pygame)
+world/         # core + módulo de decisão (disciplina de IA; sem UI Pygame)
 audio/         # Música (vitória) e fala (seleção) via pygame.mixer
 assets/
   models/      # OBJ catálogo + robo3_clips / robo5_clips (NPZ)
@@ -56,8 +56,8 @@ docs/          # Guias de estudo, sprints, screenshots
 
 | Doc | Conteúdo |
 |-----|----------|
-| [docs/GUIA_ESTUDO.md](docs/GUIA_ESTUDO.md) | Mapa **aula → código** (Phong, câmera, texturas, animação, IA…) |
-| [docs/CREDITOS_ASSETS.md](docs/CREDITOS_ASSETS.md) | Mixamo, Open3DModel, Sketchfab e demais fontes |
+| [docs/GUIA_ESTUDO.md](docs/GUIA_ESTUDO.md) | Mapa **aula → código** (Phong, câmera, texturas, animação, módulo de decisão…) |
+| [docs/CREDITOS_ASSETS.md](docs/CREDITOS_ASSETS.md) | assets embutidos e licenças |
 | [docs/ADICIONAR_ROBO.md](docs/ADICIONAR_ROBO.md) | Como incluir um novo robô no jogo |
 | [docs/AMBIENTE_VISUAL.md](docs/AMBIENTE_VISUAL.md) | Hangar, texturas, shader |
 | [docs/SPRINT2_PROTOTIPO.md](docs/SPRINT2_PROTOTIPO.md) / [SPRINT3_PREVIA.md](docs/SPRINT3_PREVIA.md) | Entregas de sprint |
@@ -69,4 +69,4 @@ docs/          # Guias de estudo, sprints, screenshots
 
 ## Licença / uso
 
-Trabalho acadêmico. Assets de terceiros mantêm as licenças originais — ver [docs/CREDITOS_ASSETS.md](docs/CREDITOS_ASSETS.md).
+Trabalho acadêmico. Assets embutidos mantêm as licenças originais — ver [docs/CREDITOS_ASSETS.md](docs/CREDITOS_ASSETS.md).

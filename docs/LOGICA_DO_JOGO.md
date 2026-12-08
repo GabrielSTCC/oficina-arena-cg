@@ -1,4 +1,4 @@
-# Lógica do jogo — Oficina Arena / Arena Bot
+# Lógica do jogo — Oficina Arena
 
 **Disciplina:** Computação Gráfica (integração com PP01 de IA)  
 **Objetivo:** mapa da lógica para melhorar o gameplay sem reescrever Minimax/A*.
@@ -9,7 +9,7 @@
 
 | Camada | Onde | Papel |
 |--------|------|--------|
-| Regra de jogo + IA | `world/core` + `world/ia` (cópia do Arena Bot) | Decide alvo, rota, coleta, pontuação |
+| Regra de jogo + módulo de decisão | `world/core` + `world/ia` (módulo de decisão de outro trabalho da disciplina de IA) | Decide alvo, rota, coleta, pontuação |
 | Cena 3D | `scene/`, `app/`, OpenGL | Edita a grade e desenha o estado |
 
 O OpenGL **não** decide rota. Ele lê posição/estado e anima.
@@ -126,7 +126,7 @@ Decisão de escopo do projeto: **não reescrever Minimax/A*** do PP01; evoluir v
 ## 7. Alavancas para melhorar
 
 1. **Feedback** — placar/bateria/carga no título (já feito); overlay OpenGL se quiser.  
-2. **Consistência cena↔IA** — décor como parede ou não-ocupante; preservar tipo/valor do minério no sync.  
+2. **Consistência cena↔lógica de partida** — décor como parede ou não-ocupante; preservar tipo/valor do minério no sync.  
 3. **Ritmo visual** — `turn_interval` alinhado ao passo do robô.  
 4. **Balanceamento** — `world/config.py`: custos, carga, pesos Minimax, densidade do mapa.  
 5. **Políticas assimétricas** — só se quiser diferenciar Alfa/Beta (cuidado com o escopo de CG).

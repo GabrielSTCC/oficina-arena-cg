@@ -1,4 +1,4 @@
-"""Espelha a grade da cena na partida Arena Bot, gerencia modos (COM/P1/P2), rounds e turnos."""
+"""Espelha a grade da cena na partida outro trabalho da disciplina de IA, gerencia modos (COM/P1/P2), rounds e turnos."""
 
 from __future__ import annotations
 
@@ -231,7 +231,7 @@ class WorldBridge:
         if self.partida.terminou():
             self._finish_match(workshop)
         else:
-            # Pequeno intervalo antes da resposta da IA no modo P1 vs COM
+            # Pequeno intervalo antes da resposta do módulo de decisão no modo P1 vs COM
             self.accum = 0.0
         return True
 
@@ -260,7 +260,7 @@ class WorldBridge:
         return events
 
     def update(self, dt: float, workshop: Workshop | None = None) -> bool:
-        """Avança turnos da IA. Retorna True se a partida acabou neste frame."""
+        """Avança turnos do módulo de decisão. Retorna True se a partida acabou neste frame."""
         if not self.running or self.partida is None:
             return False
         if self.partida.terminou():

@@ -43,7 +43,7 @@ Leitura visual do hangar: [AMBIENTE_VISUAL.md](AMBIENTE_VISUAL.md).
 | Backface cull “dollhouse” | `GL_CULL_FACE` no draw do hangar |
 | Z-fighting no piso | piso da arena ligeiramente acima do topo da plataforma (`environment.py`) |
 
-## 5. Animação (Mixamo → GPU)
+## 5. Animação (clips NPZ → GPU)
 
 | Conceito | Onde |
 |----------|------|
@@ -69,7 +69,7 @@ Leitura visual do hangar: [AMBIENTE_VISUAL.md](AMBIENTE_VISUAL.md).
 
 Permitido pelo enunciado como módulo auxiliar (não substitui OpenGL).
 
-## 8. Inteligência Artificial (reuso PP01)
+## 8. Módulo de decisão / lógica de partida (disciplina de IA — PP01)
 
 | Conceito | Onde |
 |----------|------|
@@ -85,6 +85,6 @@ A tela 2D antiga em Pygame **não** faz parte deste trabalho de CG.
 2. `gfx/camera.py` + `phong.frag`
 3. `scene/environment.py` + `workshop.py`
 4. `scene/robot_actor.py` + `anim_clip.py`
-5. `world/bridge.py` (como a IA mexe nos atores)
+5. `world/bridge.py` (como o módulo de decisão mexe nos atores)
 
 Screenshots: `docs/screenshots/`.

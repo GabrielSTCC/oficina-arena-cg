@@ -269,14 +269,14 @@ def gen_unified_pdf() -> Path:
         "A aplicação desenvolvida consiste em um ambiente tridimensional fechado: um hangar "
         "industrial sci-fi (low-poly) cuja planta é uma grade configurável (padrão 15x9). "
         "O projeto unifica os requisitos da disciplina de Computação Gráfica com a lógica de "
-        "um trabalho anterior de Inteligência Artificial (Projeto Prático 01 — Arena Bot)."
+        "um trabalho anterior de Inteligência Artificial (Projeto Prático 01 — outro trabalho da disciplina de IA)."
     )
     pdf.body(
         "Enquanto a lógica de movimentação e decisão dos robôs (Alfa e Beta) reaproveita "
         "algoritmos de IA (busca A* com heurística de Manhattan, Minimax com poda α-β e base "
         "de conhecimento para autorizar a coleta), o foco desta implementação está inteiramente "
         "na representação gráfica interativa: modelagem, transformações geométricas, múltiplas "
-        "câmeras, iluminação de Phong com texturas, animação dos robôs (Mixamo) e a interação "
+        "câmeras, iluminação de Phong com texturas, animação dos robôs (clipes NPZ) e a interação "
         "do usuário para montagem do mapa."
     )
 
@@ -447,7 +447,7 @@ def gen_unified_pdf() -> Path:
     pdf.bullet("gfx/:", "shaders Phong, malhas, câmeras, HUD, texturas e pós-processamento.")
     pdf.bullet(
         "scene/:",
-        "hangar, oficina, catálogo, placeables, atores (robôs, moeda) e clips Mixamo.",
+        "hangar, oficina, catálogo, placeables, atores (robôs, moeda) e clipes de animação empacotados em NPZ.",
     )
     pdf.bullet(
         "world/:",
@@ -518,8 +518,8 @@ def gen_unified_pdf() -> Path:
                 "sem NPZ/glTF para entrega no SIGAA.",
             ],
             [
-                "Mixamo / root motion",
-                "Os clips Mixamo deslocavam o robô no chão durante a animação. O make_in_place "
+                "Animação NPZ / root motion",
+                "Os clipes de animação empacotados em NPZ deslocavam o robô no chão durante a animação. O make_in_place "
                 "centraliza XZ/Y e limita o raio XZ nos frames extremos (percentil 95 do "
                 "frame 0 x 1,20), reduzindo a oscilação residual das danças.",
             ],

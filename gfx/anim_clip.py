@@ -1,4 +1,4 @@
-"""Clips de animação vertex (Mixamo exportados p/ .npz)."""
+"""Clips de animação vertex (empacotados em .npz)."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ class AnimClip:
         return self.frame_mesh(frame)
 
     def make_in_place(self) -> None:
-        """Centraliza XZ em cada frame (Mixamo root motion); o jogo posiciona o ator.
+        """Centraliza XZ em cada frame (root motion do clip); o jogo posiciona o ator.
 
         Passo extra: nos frames com deriva residual, re-centraliza e limita o
         raio XZ aos extremos do clip (mitiga oscilação residual das danças).

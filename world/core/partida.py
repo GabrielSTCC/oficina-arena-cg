@@ -27,7 +27,7 @@ class ResultadoPartida(Enum):
 
 @dataclass
 class Partida:
-    """Estado completo de uma partida Arena Bot."""
+    """Estado completo de uma partida (módulo de decisão / disciplina de IA)."""
 
     arena: Arena
     alfa: Agente

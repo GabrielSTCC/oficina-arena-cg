@@ -14,7 +14,7 @@
 - Fantasma de posicionamento (verde/vermelho)
 - Shader Phong mínimo + luz direcional
 - Três modos de câmera (planta, orbital, seguir)
-- Reuso de `core/` + `ia/` do Arena Bot (sem Pygame)
+- Reuso do módulo de decisão / lógica de partida (`core/` + `ia/`) de outro trabalho da disciplina de IA (sem Pygame)
 
 ## Escolhas estéticas
 

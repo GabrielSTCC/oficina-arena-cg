@@ -1,4 +1,4 @@
-"""Robô: passo entre células + clips Mixamo (walk/idle/kneel/dança) + feedback de dano."""
+"""Robô: passo entre células + clipes de animação empacotados em NPZ (walk/idle/kneel/dança) + feedback de dano."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def _smooth(t: float) -> float:
 
 @dataclass
 class RobotActor:
-    """Interpolação entre células; animação Mixamo no passo, ajoelhar na base e dano em armadilha."""
+    """Interpolação entre células; animação NPZ no passo, ajoelhar na base e dano em armadilha."""
 
     placeable: Placeable
     step_duration: float = 0.35

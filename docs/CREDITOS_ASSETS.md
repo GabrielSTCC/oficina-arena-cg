@@ -1,34 +1,26 @@
-# Créditos e fontes de assets
+# Créditos e assets embutidos
 
-Uso **acadêmico** (Computação Gráfica). Respeite as licenças originais de cada site ao redistribuir ou reutilizar fora da disciplina.
+Uso **acadêmico** (Computação Gráfica). Os arquivos necessários para rodar o jogo estão **embutidos no repositório**; não é preciso baixar nada externo para apresentar ou jogar.
 
-## Mixamo ([mixamo.com](https://www.mixamo.com))
+## Animações dos robôs (NPZ)
 
-Animações dos robôs (walk, idle, kneel, danças), exportadas para clips de vértice `.npz` em:
+Clipes de animação empacotados em NPZ (walk, idle, kneel, danças), carregados em `gfx/anim_clip.py` / `scene/robot_models.py`:
 
 - `assets/models/robo3_clips/`
 - `assets/models/robo5_clips/`
 
-O jogo carrega esses clips em `gfx/anim_clip.py` / `scene/robot_models.py` (root motion removido com `in_place`).
+Root motion removido com `make_in_place`.
 
-## Open3DModel / modelos de robôs
-
-Malhas base dos personagens (ex.: Optimus / robôs low-poly) obtidas em repositórios de modelos 3D (incluindo **Open3DModel** e pastas locais `modelos3D/Robos` no ambiente de desenvolvimento).
-
-No repositório público, o runtime usa sobretudo os **NPZ texturizados** sob `assets/models/robo*_clips/` (não é necessário baixar OBJs externos para jogar).
-
-## Sketchfab ([sketchfab.com](https://www.sketchfab.com))
-
-Referência / downloads usados na ambientação e props (conforme pastas do projeto):
+## Modelos 3D (glTF) e texturas
 
 | Pasta no repo | Uso |
 |---------------|-----|
 | `assets/gltf/Base2/` | Plataforma / base na grade |
 | `assets/gltf/Minerios/{diamante,ouro,prata}/` | Minérios 3D |
 | `assets/gltf/Moeda/euro/` | Moeda (vitória / HUD) |
-| `assets/textures/` (chao, concreto, painéis, etc.) | Piso, hangar, materiais — parte gerada/ajustada no projeto a partir de referências industriais / Sketchfab |
+| `assets/textures/` | Piso, hangar, painéis e materiais |
 
-Consulte a página de cada modelo no Sketchfab para licença (CC, download pessoal, etc.).
+Cada pasta glTF pode trazer `license.txt` com a licença do modelo (ex.: CC-BY). Respeite esses termos ao redistribuir.
 
 ## Áudio
 
@@ -37,12 +29,12 @@ Consulte a página de cada modelo no Sketchfab para licença (CC, download pesso
 | `assets/audio/hiphop.mp3`, `salsa.mp3`, `opaganastar.mp3` | Música na tela de vitória (conforme dança) |
 | `assets/audio/voice/robo3.mp3`, `robo5.mp3` | Fala na seleção de personagem |
 
-Trilhas e falas de uso interno do trabalho; se forem de terceiros, mantenha a atribuição do autor original ao republicar.
+Trilhas e falas de uso interno do trabalho; mantenha a atribuição do autor original ao republicar.
 
 ## Código / lógica
 
 - **OpenGL + GLFW + shaders:** implementados para a disciplina de CG.
-- **IA / partida:** reuso adaptado do **Arena Bot (PP01)** em `world/core` e `world/ia` (sem a UI Pygame original).
+- **Módulo de decisão / lógica de partida:** reuso adaptado de outro trabalho da **disciplina de IA** (PP01) em `world/core` e `world/ia` (sem a UI Pygame original).
 
 ## Ícones
 

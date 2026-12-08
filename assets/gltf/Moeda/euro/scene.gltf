@@ -56,12 +56,12 @@
   ],
   "asset": {
     "extras": {
-      "author": "korkigames (https://sketchfab.com/korkigames)",
+      "author": "korkigames (",
       "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-      "source": "https://sketchfab.com/3d-models/1-euro-coin-992424bd87714a29bcd4c58940e05ded",
+      "source": "",
       "title": "1 Euro Coin"
     },
-    "generator": "Sketchfab-12.65.0",
+    "generator": "glTF-12.65.0",
     "version": "2.0"
   },
   "bufferViews": [
@@ -157,7 +157,7 @@
         0.0,
         1.0
       ],
-      "name": "Sketchfab_model"
+      "name": "Model"
     },
     {
       "children": [
@@ -217,7 +217,7 @@
   "scene": 0,
   "scenes": [
     {
-      "name": "Sketchfab_Scene",
+      "name": "Scene",
       "nodes": [
         0
       ]

@@ -20,9 +20,9 @@
 
 ## 1. Resumo do Projeto
 
-A aplicação desenvolvida consiste em um ambiente tridimensional fechado: um hangar industrial sci-fi (low-poly) cuja planta é uma grade configurável (padrão 15×9). O projeto unifica os requisitos da disciplina de Computação Gráfica com a lógica de um trabalho anterior de Inteligência Artificial (Projeto Prático 01 — Arena Bot).
+A aplicação desenvolvida consiste em um ambiente tridimensional fechado: um hangar industrial sci-fi (low-poly) cuja planta é uma grade configurável (padrão 15×9). O projeto unifica os requisitos da disciplina de Computação Gráfica com a lógica de um trabalho anterior de Inteligência Artificial (Projeto Prático 01 — outro trabalho da disciplina de IA).
 
-Enquanto a lógica de movimentação e decisão dos robôs (Alfa e Beta) reaproveita algoritmos de IA (busca A* com heurística de Manhattan, Minimax com poda α-β e base de conhecimento para autorizar a coleta), o foco desta implementação está inteiramente na representação gráfica interativa: modelagem, transformações geométricas, múltiplas câmeras, iluminação de Phong com texturas, animação dos robôs (Mixamo) e a interação do usuário para montagem do mapa.
+Enquanto a lógica de movimentação e decisão dos robôs (Alfa e Beta) reaproveita algoritmos de decisão (busca A* com heurística de Manhattan, Minimax com poda α-β e base de conhecimento para autorizar a coleta), o foco desta implementação está inteiramente na representação gráfica interativa: modelagem, transformações geométricas, múltiplas câmeras, iluminação de Phong com texturas, animação dos robôs (clipes NPZ) e a interação do usuário para montagem do mapa.
 
 ---
 
@@ -45,7 +45,7 @@ O enunciado solicitava um ambiente fechado customizável (como uma sala ou escri
 
 O usuário visualiza um hangar fechado em 3D. Sobre o chão da arena aparecem hologramas indicando paredes, além das malhas 3D de minérios, armadilhas, bases e os robôs animados. Ao selecionar um item do catálogo, um “fantasma” acompanha o cursor indicando a validade da posição (verde para livre, vermelho para proibida). O sistema conta com menus pré-jogo (jogar, configurações, seleção de robô, modo COM/jogador) e uma moeda 3D para o sorteio inicial. Ao final do round, o robô vencedor executa uma animação de dança no centro da arena.
 
-### 3.2. Lógica de sincronização (visão × IA)
+### 3.2. Lógica de sincronização (cena × módulo de decisão)
 
 A cena OpenGL e a lógica da arena comunicam-se de forma desacoplada através de uma grade:
 
@@ -140,7 +140,7 @@ A aplicação utiliza programação orientada a objetos (POO), segregando a inte
 
 - **`app/`:** gerenciamento da janela GLFW, entrada de teclado/mouse, fluxo de telas e loop principal.
 - **`gfx/`:** shaders Phong, carregamento de malhas 3D, controle de câmeras, HUD, texturas e pós-processamento.
-- **`scene/`:** estrutura do hangar, oficina, catálogo, objetos posicionáveis (placeables), atores (robôs, moeda) e clipes de animação Mixamo.
+- **`scene/`:** estrutura do hangar, oficina, catálogo, objetos posicionáveis (placeables), atores (robôs, moeda) e clipes de animação empacotados em NPZ.
 - **`world/`:** (reaproveitado) lógica de IA, matriz da grade, agentes, partida, A*, Minimax e base de conhecimento.
 - **`audio/`:** execução da música de vitória (utilizando `pygame.mixer` exclusivamente para áudio).
 
@@ -168,7 +168,7 @@ A Sprint 3 pede defeitos e dificuldades de forma explícita. Como equipe inician
 |------|----------|
 | Texturas em modelos 3D | Foi difícil alinhar caminhos de textura entre glTF, OBJ e clips NPZ, além de corrigir o eixo Y ao carregar PNG e limitar a resolução (`max_size`) com mipmaps. Sem isso a textura sumia, aparecia invertida ou o modelo virava caixa cinza. |
 | Travamentos / desempenho | A animação por vértice (NPZ) e o volume de texturas do hangar chegaram a travar ou deixar a aplicação pesada. Mitigamos com cache e `max_size` nas texturas, pré-carga só de walk/idle/kneel e danças sob demanda, **liberação das meshes de dança na GPU após a vitória** (`release_meshes`), e um ZIP leve sem NPZ/glTF para entrega no SIGAA. |
-| Mixamo / root motion | Os clips Mixamo deslocavam o robô no chão durante a animação. O `make_in_place` centraliza XZ/Y e **limita o raio XZ nos frames extremos** (percentil 95 do frame 0 × 1,20), reduzindo a oscilação residual das danças. |
+| Animação NPZ / root motion | Os clipes de animação empacotados em NPZ deslocavam o robô no chão durante a animação. O `make_in_place` centraliza XZ/Y e **limita o raio XZ nos frames extremos** (percentil 95 do frame 0 × 1,20), reduzindo a oscilação residual das danças. |
 | Pipeline com vários passes | Sombra, FBO da cena, bloom/ACES e cell map no piso aumentam bastante a complexidade operacional para quem está começando em CG — debugar um passo errado quebra a imagem inteira. |
 | Picking do fantasma | A seleção usa um raio no plano Y=0; em câmeras muito rasantes a projeção pode falhar e é preciso reposicionar a vista. |
 

@@ -171,7 +171,7 @@
     <div class="card">
       <h3>Para onde levamos</h3>
       <p>Em vez de um quarto genérico, construímos um hangar industrial sci-fi de mineração. As paredes, os minérios e
-      as armadilhas deixam de ser só enfeite: elas mudam o caminho e o custo da partida. A lógica de IA veio do Arena Bot
+      as armadilhas deixam de ser só enfeite: elas mudam o caminho e o custo da partida. O módulo de decisão / lógica de partida veio do outro trabalho da disciplina de IA
       (PP01) em <code>world/</code>; o desenho ficou em <code>gfx/</code> e <code>scene/</code>.</p>
     </div>
   </div>
@@ -187,14 +187,14 @@
   <p class="sub">Desde o começo tentamos não misturar “desenhar” com “decidir a jogada”.</p>
   <pre class="code"><span class="cap">organização do repositório</span>app/     → janela GLFW, input e estados (tutorial → menu → jogo → vitória)
 gfx/     → shaders, câmera, malhas, texturas, HUD, sombra e pós
-scene/   → hangar, catálogo, objetos, robôs Mixamo, moeda
+scene/   → hangar, catálogo, objetos, robôs com clipes NPZ, moeda
 world/   → grade, A*, Minimax, bateria — sem OpenGL
 audio/   → pygame.mixer só para som</pre>
   <p>Na prática usamos <strong>Python</strong>, <strong>OpenGL 3.3 core</strong> via PyOpenGL, <strong>GLFW</strong> para janela e mouse,
   <strong>PyGLM</strong> para matrizes, NumPy, Pillow no HUD e pygame só no áudio.</p>
   <div class="nota">
     Resumindo o raciocínio: <em>gfx</em> pinta, <em>scene</em> descreve o que existe no hangar, <em>world</em> só calcula a partida.
-    Isso facilitou testar luz e câmera sem reabrir a IA a cada mudança visual.
+    Isso facilitou testar luz e câmera sem reabrir a lógica de partida a cada mudança visual.
   </div>
 </section>
 
@@ -207,7 +207,7 @@ audio/   → pygame.mixer só para som</pre>
         <h3>Como fizemos</h3>
         <p>Grande parte do cenário nasce de primitivas em <code>gfx/primitives.py</code>. A luminária, por exemplo,
         é montada em <code>workshop.py</code> com cilindro, cone e esfera — cada parte com material próprio.
-        Bases e minérios vieram de glTF; os robôs são clips Mixamo em NPZ.</p>
+        Bases e minérios vieram de glTF; os robôs são clipes de animação empacotados em NPZ.</p>
       </div>
       <pre class="code" style="margin-top:.85rem"><span class="cap">scene/workshop.py — _build_luminaria_parts</span><span class="kw">def</span> <span class="fn">_build_luminaria_parts</span>() -&gt; list[tuple[Mesh, Material]]:
     base = <span class="fn">make_cylinder</span>(<span class="nu">0.12</span>, <span class="nu">0.04</span>, y0=<span class="nu">0.0</span>)
@@ -220,10 +220,10 @@ audio/   → pygame.mixer só para som</pre>
     <div>
       <figure class="shot tall">
         <img src="assets/slide_robo.jpg" alt="Robô na base" />
-        <figcaption>Robô Mixamo na base — print da execução</figcaption>
+        <figcaption>Robô animado na base — print da execução</figcaption>
       </figure>
       <div class="nota" style="margin-top:.85rem">
-        O Mixamo “andava sozinho” por root motion; resolvemos com <code>make_in_place</code>.
+        O clip “andava sozinho” por root motion; resolvemos com <code>make_in_place</code>.
         Texturas invertidas pediram flip Y e paths unificados.
       </div>
     </div>
@@ -473,7 +473,7 @@ _CACHE[key] = tid</pre>
     <tr><td>Câmera</td><td>1,5</td><td>Planta, orbital e seguir</td></tr>
     <tr><td>Iluminação + materiais</td><td>2,5</td><td>Blinn-Phong, direcional e pontuais, Kd/Ks/emissive, texturas</td></tr>
     <tr><td>Interação</td><td>2,0</td><td>Catálogo com fantasma verde e vermelho</td></tr>
-    <tr><td>Criatividade / código</td><td>1,5</td><td>POO, tema oficina+arena, hologramas, Mixamo, otimizações</td></tr>
+    <tr><td>Criatividade / código</td><td>1,5</td><td>POO, tema oficina+arena, hologramas, clipes NPZ, otimizações</td></tr>
   </table>
   <div class="nota">
     A fórmula da disciplina é Nota = (Aplicação × Apresentação) / 10. Os dois apresentam, e a demo ao vivo
@@ -492,7 +492,7 @@ _CACHE[key] = tid</pre>
       <li>Aproximamos a Base Alfa e o poste com a luminária.</li>
       <li>Pausamos, abrimos o catálogo e colocamos uma parede — verde quando pode, vermelho quando não.</li>
       <li>Damos play e acompanhamos coleta, HUD e, se aparecer, o custo da armadilha.</li>
-      <li>Se sobrar tempo, chegamos na vitória e na dança Mixamo.</li>
+      <li>Se sobrar tempo, chegamos na vitória e na dança (clipes NPZ).</li>
     </ol>
     <figure class="shot tall">
       <img src="assets/slide_seguir.jpg" alt="Demo seguir" />
@@ -516,10 +516,10 @@ gfx/mesh.py             → Material (Kd/Ks/emissive)
 gfx/shaders/phong.*     → Blinn-Phong
 gfx/camera.py           → três modos (usados em application.py)
 gfx/hud.py              → HUD Pillow com redraw dirty
-gfx/anim_clip.py        → Mixamo NPZ, preload e release
+gfx/anim_clip.py        → clipes NPZ, preload e release
 app/application.py      → loop GLFW e estados</pre>
   <div class="nota">
-    A pasta <code>world/</code> é a lógica da partida e da IA. Só faz sentido abrir se perguntarem por isso;
+    A pasta <code>world/</code> é a lógica da partida e do módulo de decisão. Só faz sentido abrir se perguntarem por isso;
     o miolo de Computação Gráfica está em <code>gfx/</code> e <code>scene/</code>.
   </div>
 </section>

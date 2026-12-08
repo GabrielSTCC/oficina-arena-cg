@@ -14,7 +14,7 @@ Crie `assets/models/<key>_clips/` (exemplo: `robo7_clips`) com:
 | `dance1.npz`, `dance2.npz` | opcional | Vitória |
 | `textures/` | sim se o NPZ referenciar | Albedo/normal do modelo |
 
-Os `.npz` são animações por vértice (pipeline Mixamo → export OpenGL). Sem o Blender no repo, use um conjunto já exportado no mesmo formato dos `robo3`/`robo5`.
+Os `.npz` são animações por vértice (pipeline de animação por vértice → export OpenGL). Sem o Blender no repo, use um conjunto já exportado no mesmo formato dos `robo3`/`robo5`.
 
 ## 2. Registrar no código
 

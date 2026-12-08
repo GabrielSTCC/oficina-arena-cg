@@ -483,7 +483,7 @@ def main() -> None:
             [
                 "Arena procedural (<font face='Courier'>world/core/arena.py</font>): paredes/armadilhas/minérios; células protegidas nas bases.",
                 "A*, Minimax α-β, bateria, carga — <font face='Courier'>world/ia/</font> + <font face='Courier'>world/bridge.py</font>.",
-                "Robôs Mixamo (walk/idle/kneel/dance) — <font face='Courier'>robot_actor.py</font>, clips NPZ, <font face='Courier'>make_in_place</font>.",
+                "Robôs com clipes NPZ (walk/idle/kneel/dance) — <font face='Courier'>robot_actor.py</font>, clips NPZ, <font face='Courier'>make_in_place</font>.",
                 "Moeda euro 3D (<font face='Courier'>scene/coin_actor.py</font>): sorteio cara/coroa — <b>não</b> é item de catálogo nem coleta.",
             ]
         )
@@ -500,7 +500,7 @@ def main() -> None:
         [P("gfx/", "TableCell"), P("camera, mesh, shader, texture, primitives, postprocess, shadow_map, hud, anim_clip, loaders", "TableCell"), P("Render OpenGL", "TableCell")],
         [P("gfx/shaders/", "TableCell"), P("phong, depth, hologram, hud, bloom/composite", "TableCell"), P("GLSL 330", "TableCell")],
         [P("scene/", "TableCell"), P("catalog, workshop, environment, placeable, robot_*, coin_actor", "TableCell"), P("Cena e objetos", "TableCell")],
-        [P("world/", "TableCell"), P("bridge, config, core/*, ia/*", "TableCell"), P("Regras/IA Arena Bot", "TableCell")],
+        [P("world/", "TableCell"), P("bridge, config, core/*, ia/*", "TableCell"), P("Regras/IA outro trabalho da disciplina de IA", "TableCell")],
         [P("audio/", "TableCell"), P("music.py, sfx.py", "TableCell"), P("Música e voz", "TableCell")],
         [P("tools/", "TableCell"), P("pack_sprint3_sigaa.py", "TableCell"), P("Empacote SIGAA", "TableCell")],
         [P("raiz", "TableCell"), P("main.py, README, requirements, .desktop", "TableCell"), P("Entrada e docs", "TableCell")],
@@ -536,7 +536,7 @@ def main() -> None:
         P(
             "Propósito: ambiente 3D customizável (hangar/oficina) onde o usuário monta a grade com o catálogo; "
             "em seguida uma partida de mineração entre robôs <b>Alfa</b> e <b>Beta</b> usa essa grade. "
-            "O foco acadêmico de CG é a representação gráfica; a lógica de partida reusa o Arena Bot (PP01). "
+            "O foco acadêmico de CG é a representação gráfica; a lógica de partida reusa o outro trabalho da disciplina de IA (PP01). "
             "Fontes: <font face='Courier'>docs/LOGICA_DO_JOGO.md</font>, <font face='Courier'>README.md</font>, "
             "<font face='Courier'>world/</font>, <font face='Courier'>app/application.py</font>.",
             "BodyJ",
@@ -568,7 +568,7 @@ def main() -> None:
                 "(defaults/mínimos na 15×9: 3/4/5/6/7 unidades; escala com a área).",
                 "<b>Carga:</b> até 3 espaços; diamante ocupa 2, demais 1.",
                 "<b>Fim:</b> ambos sem bateria, ou sem minérios/entregas possíveis. Vence quem tem mais pontos; "
-                "empate sem dança. Vitória: dança Mixamo no centro + música "
+                "empate sem dança. Vitória: dança (clipes NPZ) no centro + música "
                 "(<font face='Courier'>AppState.VITORIA</font>).",
             ]
         )
@@ -857,7 +857,7 @@ def main() -> None:
         ],
         [
             P("Objetivo: realismo e animação", "TableCell"),
-            P("Phong+texturas+sombra; clips Mixamo NPZ; vitória", "TableCell"),
+            P("Phong+texturas+sombra; clipes de animação empacotados em NPZ; vitória", "TableCell"),
         ],
         [
             P("Enunciado CG - Trabalho.pdf", "TableCell"),
@@ -974,12 +974,12 @@ def main() -> None:
             P("Extra além do núcleo da aula: shadow_map.py + postprocess — alinhado ao objetivo de realismo, não ao slide literal", "TableCell"),
         ],
         [
-            P("Animação de personagens (Mixamo NPZ)", "TableCell"),
+            P("Animação de personagens (clipes NPZ)", "TableCell"),
             P("Objetivo “animação” do plano", "TableCell"),
             P("Não há slide CG dedicado a skinning; animação é morfologia por frame em GPU (anim_clip.py)", "TableCell"),
         ],
         [
-            P("IA / gameplay Arena Bot", "TableCell"),
+            P("IA / gameplay outro trabalho da disciplina de IA", "TableCell"),
             P("(fora da ementa CG)", "TableCell"),
             P("world/ (A*, Minimax) não é conteúdo dos slides CG; é reuso motivacional", "TableCell"),
         ],

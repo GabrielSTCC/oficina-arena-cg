@@ -1,4 +1,4 @@
-"""Mundo lógico: reuso do Arena Bot (core + ia) sem Pygame."""
+"""Mundo lógico: módulo de decisão / lógica de partida de outro trabalho da disciplina de IA (core + ia), sem Pygame."""
 
 from __future__ import annotations
 

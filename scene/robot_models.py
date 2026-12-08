@@ -1,4 +1,4 @@
-"""Catálogo de modelos de robô (clips Mixamo texturizados)."""
+"""Catálogo de modelos de robô (clipes de animação empacotados em NPZ (texturizados))."""
 
 from __future__ import annotations
 

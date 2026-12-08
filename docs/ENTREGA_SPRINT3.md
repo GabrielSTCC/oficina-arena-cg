@@ -45,7 +45,7 @@ Requisitos: Python 3.11+, OpenGL 3.3+.
 | `CAPA_SPRINT3.md` | Fonte editável da capa |
 | `SPRINT2_PROTOTIPO.md` | Protótipo (contexto) |
 | `AMBIENTE_VISUAL.md`, `LOGICA_DO_JOGO.md`, `GUIA_ESTUDO.md` | Material de apoio |
-| `CREDITOS_ASSETS.md` | Mixamo, Sketchfab, etc. |
+| `CREDITOS_ASSETS.md` | assets embutidos e licenças |
 | `docs/screenshots/` | Capturas da demonstração |
 
 Não há vídeo nesta prévia; o roteiro ao monitor está no PDF/MD (seção 4).

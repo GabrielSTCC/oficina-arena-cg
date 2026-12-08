@@ -1,5 +1,5 @@
 """
-Constantes e parâmetros do Arena Bot (PP01).
+Constantes e parâmetros do outro trabalho da disciplina de IA (PP01).
 
 Centraliza valores obrigatórios do enunciado para facilitar experimentos
 e justificativas no relatório. Variações devem ser documentadas.

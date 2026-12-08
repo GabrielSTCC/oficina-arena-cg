@@ -74,12 +74,12 @@
   ],
   "asset": {
     "extras": {
-      "author": "3DKoraX (https://sketchfab.com/3DKoraX)",
+      "author": "3DKoraX (",
       "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-      "source": "https://sketchfab.com/3d-models/silver-ingot-1b56680fb71845e3b69d82074801e3e9",
+      "source": "",
       "title": "Silver Ingot"
     },
-    "generator": "Sketchfab-14.5.0",
+    "generator": "glTF-14.5.0",
     "version": "2.0"
   },
   "bufferViews": [
@@ -192,7 +192,7 @@
         0.0,
         1.0
       ],
-      "name": "Sketchfab_model"
+      "name": "Model"
     },
     {
       "children": [
@@ -264,7 +264,7 @@
   "scene": 0,
   "scenes": [
     {
-      "name": "Sketchfab_Scene",
+      "name": "Scene",
       "nodes": [
         0
       ]

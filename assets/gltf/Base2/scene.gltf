@@ -104,12 +104,12 @@
   ],
   "asset": {
     "extras": {
-      "author": "Esfinges (https://sketchfab.com/Akturus)",
+      "author": "Esfinges (",
       "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-      "source": "https://sketchfab.com/3d-models/sci-fi-hard-surface-floorvisualizer-d9779e77eacf4753b699f89aceac7e20",
+      "source": "",
       "title": "Sci-Fi Hard surface Floor/Visualizer"
     },
-    "generator": "Sketchfab-16.0.0",
+    "generator": "glTF-16.0.0",
     "version": "2.0"
   },
   "bufferViews": [
@@ -252,7 +252,7 @@
         0.0,
         1.0
       ],
-      "name": "Sketchfab_model"
+      "name": "Model"
     },
     {
       "children": [
@@ -404,7 +404,7 @@
   "scene": 0,
   "scenes": [
     {
-      "name": "Sketchfab_Scene",
+      "name": "Scene",
       "nodes": [
         0
       ]

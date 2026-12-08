@@ -627,7 +627,7 @@ class HudOverlay:
         )
         draw.text(
             (mx, y0 + self.ui(82)),
-            "COMPUTACAO GRAFICA  •  ARENA BOT",
+            "COMPUTACAO GRAFICA  •  OFICINA ARENA",
             font=self._font_body,
             fill=(175, 195, 220, 240),
             anchor="ma",

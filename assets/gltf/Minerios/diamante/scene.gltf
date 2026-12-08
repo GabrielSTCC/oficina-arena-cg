@@ -191,12 +191,12 @@
   ],
   "asset": {
     "extras": {
-      "author": "Karolina Renkiewicz (https://sketchfab.com/KarolinaRenkiewicz)",
+      "author": "Karolina Renkiewicz (",
       "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-      "source": "https://sketchfab.com/3d-models/diamond-1ab1e8de5a604b4081c15326eaa5682b",
+      "source": "",
       "title": "Diamond"
     },
-    "generator": "Sketchfab-12.65.0",
+    "generator": "glTF-12.65.0",
     "version": "2.0"
   },
   "bufferViews": [
@@ -315,7 +315,7 @@
         0.0,
         1.0
       ],
-      "name": "Sketchfab_model"
+      "name": "Model"
     },
     {
       "children": [
@@ -369,7 +369,7 @@
   "scene": 0,
   "scenes": [
     {
-      "name": "Sketchfab_Scene",
+      "name": "Scene",
       "nodes": [
         0
       ]
