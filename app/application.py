@@ -535,23 +535,54 @@ class Application:
         self.hud.tutorial_tip = None
         self.hud.mark_dirty()
 
-    def _queue_return_base_tip(self) -> None:
-        if self.bridge.mode == GameMode.COM_VS_COM:
+    @staticmethod
+    def _is_state_aviso_text(event_text: str) -> bool:
+        """Aviso de ESTADO/orientação (sticky). Nunca Entrega/pts/Passo/BAT/armadilha."""
+        t = (event_text or "").lower()
+        if not t:
+            return False
+        # Negar explicitamente notificações de status/movimentação
+        if any(
+            s in t
+            for s in (
+                "entrega",
+                "passo",
+                " bat",
+                "armadilha",
+                "recarregou",
+                "pts",
+                "vida 100",
+                "sem vida",
+                "sem bateria",
+            )
+        ):
+            return False
+        return ("carga cheia" in t) or ("volte" in t) or ("mochila" in t)
+
+    def _push_state_aviso(self, tip_id: str, text: str) -> None:
+        """Enfileira/mostra aviso sticky de estado (barra inferior Continuar/Fechar)."""
+        text = (text or "").strip()
+        if not text or tip_id in self._tip_seen or self._tip_id == tip_id:
             return
-        if "return" in self._tip_seen or self._tip_id == "return":
+        if any(t[0] == tip_id for t in self._tip_queue):
             return
-        if any(t[0] == "return" for t in self._tip_queue):
-            return
-        text = "Voce coletou 3 minerios — volte para a base."
         if self.hud.tutorial_tip:
-            self._tip_queue.append(("return", text))
+            self._tip_queue.append((tip_id, text))
         else:
-            self._tip_id = "return"
+            self._tip_id = tip_id
             self.hud.tutorial_tip = text
             self.hud.mark_dirty()
 
+    def _queue_return_base_tip(self) -> None:
+        if self.bridge.mode == GameMode.COM_VS_COM:
+            return
+        self._push_state_aviso(
+            "return",
+            "Mochila cheia (3/3) — volte para a base.",
+        )
+
     def _maybe_queue_return_tip_from_carga(self) -> None:
-        """Tip de retorno só quando carga humana chega a 3 (orientação, não feedback)."""
+        """Aviso de estado: carga humana cheia → sticky (não é feedback de BAT/pts)."""
         if self.bridge.partida is None or self.bridge.mode == GameMode.COM_VS_COM:
             return
         import config as world_config
@@ -564,8 +595,24 @@ class Application:
         elif self.bridge.is_human_controlled("Beta") and beta.carga >= cap:
             self._queue_return_base_tip()
 
+    def _handle_step_feedback(
+        self,
+        who: str,
+        delta_bat: int,
+        is_trap: bool,
+        ev_txt: str,
+    ) -> None:
+        """Feedback visual sempre transitório; só texto de ESTADO vira sticky."""
+        target = self.actor_alfa if who == "Alfa" else self.actor_beta
+        # Notificação de status/movimentação: popup acima do robô / badge (timer).
+        target.trigger_step_feedback(delta_bat, is_trap=is_trap, event_text=ev_txt)
+        # Aviso de estado (ex. mochila/carga cheia): barra sticky Continuar/Fechar.
+        # Nunca promove Entrega/pts/-2 BAT para sticky.
+        if self._is_state_aviso_text(ev_txt):
+            self._queue_return_base_tip()
+
     def _dismiss_game_notices(self) -> None:
-        """Fecha só o tip de tutorial sticky (Continuar/Fechar). Feedback visual segue o timer."""
+        """Fecha só aviso sticky de estado/tutorial. Feedback BAT/pts segue o timer."""
         if self._tip_id is None and not self.hud.tutorial_tip:
             return
         if self._tip_id is not None:
@@ -576,7 +623,7 @@ class Application:
         self.hud.mark_dirty()
 
     def _has_game_notice(self) -> bool:
-        """Enter/Esc priorizam tip de tutorial — nunca o popup transitório de BAT."""
+        """Enter/Esc só para sticky de estado/tutorial — nunca popup transitório."""
         return bool(self.hud.tutorial_tip)
 
     def _try_step_robot(self, dx: int, dz: int) -> None:
@@ -1008,8 +1055,7 @@ class Application:
             elif self.state == AppState.EM_JOGO:
                 self.bridge.update(dt, self.workshop)
                 for who, delta_bat, is_trap, ev_txt in self.bridge.pop_step_events():
-                    target_actor = self.actor_alfa if who == "Alfa" else self.actor_beta
-                    target_actor.trigger_step_feedback(delta_bat, is_trap=is_trap, event_text=ev_txt)
+                    self._handle_step_feedback(who, delta_bat, is_trap, ev_txt)
                 self.bridge.mirror_minerios_to_scene(self.workshop)
                 self._maybe_queue_return_tip_from_carga()
                 res = self.bridge.last_result

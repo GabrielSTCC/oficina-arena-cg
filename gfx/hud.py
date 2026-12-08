@@ -1184,7 +1184,8 @@ class HudOverlay:
                 actor=actor_beta,
             )
 
-        # Aviso de tutorial sticky (não some por tempo; Continuar ou Fechar)
+        # Sticky SOMENTE aviso de estado/tutorial (hud.tutorial_tip).
+        # NUNCA montar esta barra a partir de actor.popup_timer / Entrega / -2 BAT / pts.
         tip = (self.tutorial_tip or "").strip()
         if bridge.last_result is None and tip:
             bar_w = min(620, self.width - 40)
@@ -1201,7 +1202,7 @@ class HudOverlay:
             bmid = bx0 + bar_w // 2
             draw.text(
                 (bmid, by0 + 12),
-                "TUTORIAL",
+                "AVISO",
                 font=self._font_title,
                 fill=(255, 220, 110, 255),
                 anchor="ma",
