@@ -114,6 +114,10 @@ class Application:
         self.state: AppState = initial_state
         self._coin_result_timer: float = 0.0
         self._last_title: str = ""
+        # Coach in-match: tips sticky até Continuar/Fechar
+        self._tip_seen: set[str] = set()
+        self._tip_queue: list[tuple[str, str]] = []
+        self._tip_id: str | None = None
 
         self.hover_cell = (0, 0)
         self.drag_orbit = False
@@ -358,6 +362,7 @@ class Application:
         self._seen_result = None
         self._snap_robots_to_bases()
         self.state = AppState.EM_JOGO
+        self._reset_match_tutorial_tips()
         self.hud.mark_dirty()
         self.camera.set_mode(CameraMode.ORBITAL)
         self._sync_camera_to_grid()
@@ -499,14 +504,80 @@ class Application:
             self._dismiss_game_notices()
         self.hud.mark_dirty()
 
+    def _reset_match_tutorial_tips(self) -> None:
+        """Reinicia a fila de tips de tutorial da partida (só modos com humano)."""
+        self._tip_seen.clear()
+        self._tip_queue.clear()
+        self._tip_id = None
+        self.hud.tutorial_tip = None
+        if self.bridge.mode == GameMode.COM_VS_COM:
+            return
+        # Ordem: mover → coletar; "volte à base" entra quando a carga enche.
+        if self.bridge.mode == GameMode.P1_VS_P2:
+            self._tip_queue.append(
+                ("move", "Use WASD (P1) ou as setas (P2) para mover o robo.")
+            )
+        else:
+            self._tip_queue.append(("move", "Use WASD para mover o seu robo."))
+        self._tip_queue.append(("collect", "Colete os minerios andando sobre eles."))
+        self._show_next_tutorial_tip()
+
+    def _show_next_tutorial_tip(self) -> None:
+        while self._tip_queue:
+            tip_id, text = self._tip_queue.pop(0)
+            if tip_id in self._tip_seen:
+                continue
+            self._tip_id = tip_id
+            self.hud.tutorial_tip = text
+            self.hud.mark_dirty()
+            return
+        self._tip_id = None
+        self.hud.tutorial_tip = None
+        self.hud.mark_dirty()
+
+    def _queue_return_base_tip(self) -> None:
+        if self.bridge.mode == GameMode.COM_VS_COM:
+            return
+        if "return" in self._tip_seen or self._tip_id == "return":
+            return
+        if any(t[0] == "return" for t in self._tip_queue):
+            return
+        text = "Voce coletou 3 minerios — volte para a base."
+        if self.hud.tutorial_tip:
+            self._tip_queue.append(("return", text))
+        else:
+            self._tip_id = "return"
+            self.hud.tutorial_tip = text
+            self.hud.mark_dirty()
+
+    def _maybe_queue_return_tip_from_carga(self) -> None:
+        """Tip de retorno só quando carga humana chega a 3 (orientação, não feedback)."""
+        if self.bridge.partida is None or self.bridge.mode == GameMode.COM_VS_COM:
+            return
+        import config as world_config
+
+        cap = world_config.CAPACIDADE_CARGA
+        alfa = self.bridge.partida.alfa
+        beta = self.bridge.partida.beta
+        if self.bridge.is_human_controlled("Alfa") and alfa.carga >= cap:
+            self._queue_return_base_tip()
+        elif self.bridge.is_human_controlled("Beta") and beta.carga >= cap:
+            self._queue_return_base_tip()
+
     def _dismiss_game_notices(self) -> None:
-        """Fecha avisos/popups sticky (não expiram por tempo)."""
-        self.actor_alfa.dismiss_feedback()
-        self.actor_beta.dismiss_feedback()
+        """Fecha só o tip de tutorial sticky (Continuar/Fechar). Feedback visual segue o timer."""
+        if self._tip_id is None and not self.hud.tutorial_tip:
+            return
+        if self._tip_id is not None:
+            self._tip_seen.add(self._tip_id)
+        self._tip_id = None
+        self.hud.tutorial_tip = None
+        self._show_next_tutorial_tip()
         self.hud.mark_dirty()
 
     def _has_game_notice(self) -> bool:
-        return self.actor_alfa.popup_timer > 0.0 or self.actor_beta.popup_timer > 0.0
+        """Enter/Esc priorizam tip de tutorial — nunca o popup transitório de BAT."""
+        return bool(self.hud.tutorial_tip)
 
     def _try_step_robot(self, dx: int, dz: int) -> None:
         """WASD: passo manual do robô Alfa (P1 vs COM / P1 vs P2). Bloqueado na pausa."""
@@ -742,9 +813,11 @@ class Application:
             self.bridge.toggle(self.workshop)
             if was_finished or was_turn_zero:
                 self._snap_robots_to_bases()
+                self._reset_match_tutorial_tips()
         elif key == glfw.KEY_R:
             self.bridge.start_from_workshop(self.workshop, new_random_map=True)
             self._snap_robots_to_bases()
+            self._reset_match_tutorial_tips()
         elif key == glfw.KEY_TAB:
             self.follow_alfa = not self.follow_alfa
         elif key in (glfw.KEY_PERIOD, glfw.KEY_RIGHT_BRACKET):
@@ -938,6 +1011,7 @@ class Application:
                     target_actor = self.actor_alfa if who == "Alfa" else self.actor_beta
                     target_actor.trigger_step_feedback(delta_bat, is_trap=is_trap, event_text=ev_txt)
                 self.bridge.mirror_minerios_to_scene(self.workshop)
+                self._maybe_queue_return_tip_from_carga()
                 res = self.bridge.last_result
                 if res is not None and res is not self._seen_result:
                     self._seen_result = res

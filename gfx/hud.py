@@ -181,6 +181,8 @@ class HudOverlay:
         self.window_maximized: bool = False
         self.volume: float = 0.8
         self.vol_bar_rect: tuple[int, int, int, int] | None = None
+        # Aviso de tutorial in-match (sticky até Continuar/Fechar)
+        self.tutorial_tip: str | None = None
         self._dirty = True
         self._last_redraw = 0.0
         self._redraw_interval = 0.14
@@ -905,7 +907,7 @@ class HudOverlay:
         arena,
         is_turn: bool,
     ) -> None:
-        is_trap_hit = actor.last_is_trap and actor.popup_timer > 0.0
+        is_trap_hit = actor.damage_timer > 0.0
         bg = (52, 14, 18, 228) if is_trap_hit else (11, 16, 26, 218)
         border = (255, 72, 62, 255) if is_trap_hit else (accent if is_turn else (68, 86, 112, 210))
         draw.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=8, fill=bg, outline=border, width=3 if is_turn else 2)
@@ -1012,7 +1014,7 @@ class HudOverlay:
         x0 = max(6, min(self.width - tw - 6, sx - tw // 2))
         y0 = max(92, min(self.height - th - 6, sy - th))
 
-        is_trap = actor.last_is_trap and actor.popup_timer > 0.0
+        is_trap = actor.damage_timer > 0.0
         bg = (60, 14, 16, 224) if is_trap else (12, 18, 28, 210)
         outline = (255, 68, 58, 255) if is_trap else accent
         draw.rounded_rectangle([x0, y0, x0 + tw, y0 + th], radius=6, fill=bg, outline=outline, width=2)
@@ -1182,29 +1184,11 @@ class HudOverlay:
                 actor=actor_beta,
             )
 
-        # Barra de aviso sticky (não some por tempo; Continuar ou Fechar)
-        if bridge.last_result is None and (
-            actor_alfa.popup_timer > 0.0 or actor_beta.popup_timer > 0.0
-        ):
-            msgs: list[str] = []
-            for who, act in (("ALFA", actor_alfa), ("BETA", actor_beta)):
-                if act.popup_timer <= 0.0:
-                    continue
-                if act.last_is_trap:
-                    msgs.append(f"{who}: DANO ARMADILHA {act.last_delta_bat} BAT!")
-                elif act.last_delta_bat < 0:
-                    extra = (
-                        f" | {act.last_event_text}"
-                        if (act.last_event_text and "Passo" not in act.last_event_text)
-                        else ""
-                    )
-                    msgs.append(f"{who}: {act.last_delta_bat} BAT{extra}")
-                elif act.last_event_text:
-                    msgs.append(f"{who}: {act.last_event_text}")
-                else:
-                    msgs.append(f"{who}: aviso")
-            bar_w = min(560, self.width - 40)
-            bar_h = 92 if len(msgs) <= 1 else 110
+        # Aviso de tutorial sticky (não some por tempo; Continuar ou Fechar)
+        tip = (self.tutorial_tip or "").strip()
+        if bridge.last_result is None and tip:
+            bar_w = min(620, self.width - 40)
+            bar_h = 108
             bx0 = (self.width - bar_w) // 2
             by0 = self.height - bar_h - 18
             draw.rounded_rectangle(
@@ -1216,25 +1200,25 @@ class HudOverlay:
             )
             bmid = bx0 + bar_w // 2
             draw.text(
-                (bmid, by0 + 10),
-                "AVISO",
+                (bmid, by0 + 12),
+                "TUTORIAL",
                 font=self._font_title,
                 fill=(255, 220, 110, 255),
                 anchor="ma",
             )
             draw.text(
-                (bmid, by0 + 32),
-                " · ".join(msgs)[:78],
-                font=self._font_small,
+                (bmid, by0 + 38),
+                tip[:90],
+                font=self._font_body,
                 fill=(235, 242, 252, 255),
                 anchor="ma",
             )
-            btn_y0 = by0 + bar_h - 42
+            btn_y0 = by0 + bar_h - 44
             btn_w = (bar_w - 36) // 2
             self._draw_button(
                 draw,
                 "aviso_continuar",
-                (bx0 + 12, btn_y0, bx0 + 12 + btn_w, btn_y0 + 32),
+                (bx0 + 12, btn_y0, bx0 + 12 + btn_w, btn_y0 + 34),
                 "CONTINUAR [Enter]",
                 selected=True,
                 accent=(82, 240, 148, 255),
@@ -1242,7 +1226,7 @@ class HudOverlay:
             self._draw_button(
                 draw,
                 "aviso_fechar",
-                (bx0 + 24 + btn_w, btn_y0, bx0 + bar_w - 12, btn_y0 + 32),
+                (bx0 + 24 + btn_w, btn_y0, bx0 + bar_w - 12, btn_y0 + 34),
                 "FECHAR [Esc]",
                 accent=(200, 210, 228, 255),
             )
@@ -1430,6 +1414,7 @@ class HudOverlay:
             actor_beta.popup_timer > 0.0,
             actor_alfa.damage_timer > 0.0,
             actor_beta.damage_timer > 0.0,
+            self.tutorial_tip,
             cam_sig,
         )
 

@@ -144,17 +144,20 @@ class RobotActor:
         is_trap: bool = False,
         event_text: str = "",
     ) -> None:
-        """Ativa aviso de bateria/armadilha/coleta (fica até Continuar/Fechar)."""
+        """Ativa feedback curto de bateria/armadilha/coleta (visual; tips de tutorial são sticky à parte)."""
         self.last_delta_bat = int(delta_bat)
         self.last_is_trap = bool(is_trap)
         self.last_event_text = event_text
-        # Flag sticky (>0): HUD não auto-esconde; só dismiss_feedback zera.
-        self.popup_timer = 1.0
         if is_trap:
+            self.popup_timer = 1.25
             self.damage_timer = _DAMAGE_DURATION
+        elif "pts" in (event_text or "").lower() or "entrega" in (event_text or "").lower():
+            self.popup_timer = 1.65
+        else:
+            self.popup_timer = 0.80
 
     def dismiss_feedback(self) -> None:
-        """Fecha o aviso/popup atual (Continuar ou Fechar)."""
+        """Fecha o popup visual atual."""
         self.popup_timer = 0.0
         self.damage_timer = 0.0
         self.last_delta_bat = 0
@@ -183,9 +186,10 @@ class RobotActor:
         *,
         on_base: bool = False,
     ) -> None:
-        # Só o efeito visual de dano decai; o texto do aviso permanece até dismiss.
         if self.damage_timer > 0.0:
             self.damage_timer = max(0.0, self.damage_timer - dt)
+        if self.popup_timer > 0.0:
+            self.popup_timer = max(0.0, self.popup_timer - dt)
 
         if self._dance_clip is not None:
             self._dance_t += dt
