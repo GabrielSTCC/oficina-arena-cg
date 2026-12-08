@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import math
 from enum import Enum
 from pathlib import Path
 
@@ -951,20 +952,20 @@ class HudOverlay:
             fill=(245, 248, 255, 255),
         )
 
-        # Badge de gasto do passo (-2 BAT ou -X ARMADILHA!)
+        # Badge lateral: só status positivo curto (pts/entrega). BAT fica no float vermelho.
         px = bx0 + bw + 8
         pw = max(90, x0 + w - px - 8)
-        if actor.popup_timer > 0.0 and actor.last_delta_bat != 0:
-            if actor.last_is_trap:
-                p_txt = f"DANO {actor.last_delta_bat} BAT!"
-                p_bg = (225, 38, 38, 245)
-            elif actor.last_delta_bat < 0:
-                p_txt = f"PASSO {actor.last_delta_bat} BAT"
-                p_bg = (210, 135, 24, 235)
-            else:
-                p_txt = "VIDA 100%"
-                p_bg = (28, 145, 78, 235)
-            draw.rounded_rectangle([px, by0 - 1, px + pw, by0 + bh + 1], radius=4, fill=p_bg)
+        show_gain = (
+            actor.popup_timer > 0.0
+            and actor.last_delta_bat >= 0
+            and bool(actor.last_event_text)
+            and ("pts" in actor.last_event_text.lower() or "entrega" in actor.last_event_text.lower() or "vida" in actor.last_event_text.lower())
+        )
+        if show_gain:
+            p_txt = (actor.last_event_text or "OK").split("|")[0].strip()
+            if len(p_txt) > 22:
+                p_txt = p_txt[:20] + "…"
+            draw.rounded_rectangle([px, by0 - 1, px + pw, by0 + bh + 1], radius=4, fill=(28, 145, 78, 235))
             draw.text((px + 6, by0 + 1), p_txt, font=self._font_small, fill=(255, 255, 255, 255))
         else:
             draw.text(
@@ -1031,26 +1032,51 @@ class HudOverlay:
             draw.rectangle([bx + 1, by + 1, bx + 1 + fw, by + bh - 1], fill=_bat_color(ratio))
         draw.text((bx + 26, by - 2), f"{bat}/{bat_max}", font=self._font_small, fill=(255, 255, 255, 255))
 
-        # Popup flutuante acima da etiqueta (gasto de bateria a cada passo / dano de armadilha)
-        if actor.popup_timer > 0.0 and (actor.last_delta_bat != 0 or actor.last_event_text):
-            py = max(90, y0 - 28)
-            if actor.last_is_trap:
-                label = f"DANO ARMADILHA {actor.last_delta_bat} BAT!"
-                p_fill = (230, 32, 32, 248)
-                p_out = (255, 210, 190, 255)
-            elif actor.last_delta_bat < 0:
-                extra = f" | {actor.last_event_text}" if (actor.last_event_text and "Passo" not in actor.last_event_text) else ""
-                label = f"{actor.last_delta_bat} BAT{extra}"
-                p_fill = (22, 34, 52, 238)
-                p_out = (255, 195, 65, 245)
-            else:
-                label = actor.last_event_text
-                p_fill = (20, 95, 58, 238)
-                p_out = (120, 255, 175, 250)
+        # Número vermelho flutuante (queda BAT / armadilha): bounce 1–2s, some sozinho.
+        if actor.float_bat_timer > 0.0 and actor.last_delta_bat < 0:
+            from scene.robot_actor import _FLOAT_BAT_DURATION
 
+            t_left = actor.float_bat_timer
+            t_norm = 1.0 - (t_left / max(_FLOAT_BAT_DURATION, 1e-3))
+            bounce = abs(math.sin(t_norm * math.pi * 2.2)) * 10.0
+            rise = int(18 * t_norm)
+            alpha = int(255 * min(1.0, t_left / 0.35))
+            label = f"{actor.last_delta_bat}"
+            if actor.last_is_trap:
+                label = f"{actor.last_delta_bat}!"
+            fy = max(72, y0 - 36 - rise + int(bounce))
+            fw = max(40, len(label) * 14 + 18)
+            fx = max(6, min(self.width - fw - 6, sx - fw // 2))
+            draw.rounded_rectangle(
+                [fx, fy, fx + fw, fy + 28],
+                radius=8,
+                fill=(200, 28, 28, max(160, alpha)),
+                outline=(255, 210, 200, alpha),
+                width=2,
+            )
+            draw.text(
+                (fx + fw // 2, fy + 4),
+                label,
+                font=self._font_score,
+                fill=(255, 255, 255, alpha),
+                anchor="ma",
+            )
+
+        # Popup curto de status positivo (pts/entrega) — nunca BAT na barra AVISO.
+        elif actor.popup_timer > 0.0 and actor.last_event_text:
+            py = max(90, y0 - 28)
+            label = actor.last_event_text.split("|")[0].strip()
+            if len(label) > 28:
+                label = label[:26] + "…"
             pw = max(92, len(label) * 8 + 16)
             px = max(6, min(self.width - pw - 6, sx - pw // 2))
-            draw.rounded_rectangle([px, py, px + pw, py + 22], radius=5, fill=p_fill, outline=p_out, width=2)
+            draw.rounded_rectangle(
+                [px, py, px + pw, py + 22],
+                radius=5,
+                fill=(20, 95, 58, 238),
+                outline=(120, 255, 175, 250),
+                width=2,
+            )
             draw.text((px + 8, py + 3), label, font=self._font_popup, fill=(255, 255, 255, 255))
 
     def _draw_match_hud(
@@ -1141,11 +1167,26 @@ class HudOverlay:
         )
         draw.text(
             (cmid, 56),
-            f"Turno {turno} | [P] Pausa [R] Novo [M] Menu",
+            f"Turno {turno} | [P] Pausa [V] Pular vez [R] Novo [M] Menu",
             font=self._font_small,
             fill=(168, 184, 208, 240),
             anchor="ma",
         )
+
+        # Botão PULAR VEZ (só na vez de humano, partida rodando)
+        human_turn = (
+            bridge.running
+            and bridge.last_result is None
+            and bridge.is_human_controlled(whose)
+        )
+        if human_turn:
+            self._draw_button(
+                draw,
+                "jogo_pular_vez",
+                (cmid - 70, 8 + card_h + 8, cmid + 70, 8 + card_h + 40),
+                "PULAR VEZ [V]",
+                accent=(255, 180, 90, 255),
+            )
 
         # Etiquetas flutuantes sobre os robôs no espaço 3D -> 2D
         pos_a = _project_to_screen(
@@ -1184,9 +1225,12 @@ class HudOverlay:
                 actor=actor_beta,
             )
 
-        # Sticky SOMENTE aviso de estado/tutorial (hud.tutorial_tip).
-        # NUNCA montar esta barra a partir de actor.popup_timer / Entrega / -2 BAT / pts.
+        # Sticky SOMENTE estado "mochila cheia / volte à base" (hud.tutorial_tip).
+        # NUNCA BAT, Entrega, pts, Passo — esses são floats transitórios no robô.
         tip = (self.tutorial_tip or "").strip()
+        tip_l = tip.lower()
+        if any(s in tip_l for s in (" bat", "passo", "entrega", "pts", "armadilha", "-2", "-4")):
+            tip = ""
         if bridge.last_result is None and tip:
             bar_w = min(620, self.width - 40)
             bar_h = 108
@@ -1413,8 +1457,12 @@ class HudOverlay:
             b.pontuacao if b is not None else 0,
             actor_alfa.popup_timer > 0.0,
             actor_beta.popup_timer > 0.0,
+            actor_alfa.float_bat_timer > 0.0,
+            actor_beta.float_bat_timer > 0.0,
             actor_alfa.damage_timer > 0.0,
             actor_beta.damage_timer > 0.0,
+            round(actor_alfa.float_bat_timer, 2),
+            round(actor_beta.float_bat_timer, 2),
             self.tutorial_tip,
             cam_sig,
         )

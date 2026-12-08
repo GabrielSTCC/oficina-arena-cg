@@ -196,6 +196,10 @@ class WorldBridge:
             return False
 
         agente = self.partida.alfa if who == "Alfa" else self.partida.beta
+        # Sem minério: humano na base não move (turno será pulado automaticamente).
+        if self.partida.deve_pular_turno_na_base(agente):
+            return False
+
         nx = agente.posicao[0] + dx
         nz = agente.posicao[1] + dz
         agente.ultimo_gasto_bateria = 0
@@ -231,6 +235,25 @@ class WorldBridge:
             self.accum = 0.0
         return True
 
+    def skip_turn_human(self, workshop: Workshop | None = None) -> bool:
+        """Pulo voluntário de vez (humano da vez passa o turno)."""
+        if not self.running or self.partida is None or self.last_result is not None:
+            return False
+        who = self.whose_turn()
+        if not self.is_human_controlled(who):
+            return False
+        agente = self.partida.alfa if who == "Alfa" else self.partida.beta
+        self.partida.pular_vez(motivo="PULOU VEZ")
+        if agente.ultimo_evento:
+            self.step_events.append((who, 0, False, agente.ultimo_evento))
+        if workshop is not None:
+            self.mirror_minerios_to_scene(workshop)
+        if self.partida.terminou():
+            self._finish_match(workshop)
+        else:
+            self.accum = 0.0
+        return True
+
     def pop_step_events(self) -> list[tuple[str, int, bool, str]]:
         events = list(self.step_events)
         self.step_events.clear()
@@ -255,6 +278,19 @@ class WorldBridge:
                 if self.partida.terminou():
                     self._finish_match(workshop)
                     return True
+                return False
+            # Sem minério: humano na base não joga — passa automaticamente.
+            if self.partida.deve_pular_turno_na_base(agente):
+                self.partida.pular_vez(motivo="NA BASE (sem minerio)")
+                if agente.ultimo_evento:
+                    self.step_events.append((who, 0, False, agente.ultimo_evento))
+                if workshop is not None:
+                    self.mirror_minerios_to_scene(workshop)
+                if self.partida.terminou():
+                    self._finish_match(workshop)
+                    return True
+                self.accum = 0.0
+                return False
             return False
 
         ended = False

@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 # Altura do topo da plataforma Base2 para o robô não afundar no pedestal
 _BASE_PAD_Y = 0.14
 _DAMAGE_DURATION = 0.95
+_FLOAT_BAT_DURATION = 1.65  # número vermelho flutuante (queda BAT / armadilha)
 
 
 def _smooth(t: float) -> float:
@@ -64,7 +65,8 @@ class RobotActor:
 
     # Feedback visual de gasto de bateria e dano em armadilha
     damage_timer: float = 0.0
-    popup_timer: float = 0.0
+    popup_timer: float = 0.0  # coleta/entrega (transitório, não BAT)
+    float_bat_timer: float = 0.0  # número vermelho flutuante (-2 / armadilha)
     last_delta_bat: int = 0
     last_is_trap: bool = False
     last_event_text: str = ""
@@ -120,6 +122,7 @@ class RobotActor:
         self._kneel_t = 0.0
         self.damage_timer = 0.0
         self.popup_timer = 0.0
+        self.float_bat_timer = 0.0
         self.last_delta_bat = 0
         self.last_is_trap = False
         self.last_event_text = ""
@@ -144,21 +147,28 @@ class RobotActor:
         is_trap: bool = False,
         event_text: str = "",
     ) -> None:
-        """Ativa feedback curto de bateria/armadilha/coleta (visual; tips de tutorial são sticky à parte)."""
+        """Feedback visual: BAT/armadilha = float vermelho; pts/entrega = popup curto."""
         self.last_delta_bat = int(delta_bat)
         self.last_is_trap = bool(is_trap)
         self.last_event_text = event_text
-        if is_trap:
-            self.popup_timer = 1.25
-            self.damage_timer = _DAMAGE_DURATION
-        elif "pts" in (event_text or "").lower() or "entrega" in (event_text or "").lower():
-            self.popup_timer = 1.65
+        txt = (event_text or "").lower()
+        is_status_gain = ("pts" in txt) or ("entrega" in txt) or ("recarregou" in txt) or ("vida" in txt)
+        # Queda de bateria / armadilha → número vermelho com bounce (1–2s). Nunca barra AVISO.
+        if is_trap or (delta_bat < 0 and not is_status_gain):
+            self.float_bat_timer = _FLOAT_BAT_DURATION
+            if is_trap:
+                self.damage_timer = _DAMAGE_DURATION
+            # Não usa popup genérico para BAT (evita ir para barra sticky por engano).
+            self.popup_timer = 0.0
+        elif is_status_gain:
+            self.popup_timer = 1.45
         else:
-            self.popup_timer = 0.80
+            self.popup_timer = 0.0
 
     def dismiss_feedback(self) -> None:
-        """Fecha o popup visual atual."""
+        """Fecha popups/floats visuais transitórios."""
         self.popup_timer = 0.0
+        self.float_bat_timer = 0.0
         self.damage_timer = 0.0
         self.last_delta_bat = 0
         self.last_is_trap = False
@@ -190,6 +200,8 @@ class RobotActor:
             self.damage_timer = max(0.0, self.damage_timer - dt)
         if self.popup_timer > 0.0:
             self.popup_timer = max(0.0, self.popup_timer - dt)
+        if self.float_bat_timer > 0.0:
+            self.float_bat_timer = max(0.0, self.float_bat_timer - dt)
 
         if self._dance_clip is not None:
             self._dance_t += dt
