@@ -42,6 +42,7 @@ from PIL import Image
 
 import audio.music as music
 from audio.sfx import play_voice, stop_voice
+from app.user_settings import FONT_GRANDE, FONT_NORMAL, load_settings, save_settings
 from gfx.camera import Camera, CameraMode
 from gfx.hud import AppState, HudOverlay
 from gfx.mesh import MAT_BASE_ALFA, MAT_BASE_BETA, Material
@@ -118,6 +119,7 @@ class Application:
         self._tip_seen: set[str] = set()
         self._tip_queue: list[tuple[str, str]] = []
         self._tip_id: str | None = None
+        self._user_settings = load_settings()
 
         self.hover_cell = (0, 0)
         self.drag_orbit = False
@@ -127,6 +129,7 @@ class Application:
         self.last_y = 0.0
         self.hud.volume = music.get_volume()
         music.set_volume(self.hud.volume)
+        self.hud.set_font_size(str(self._user_settings.get("font_size", FONT_NORMAL)))
         self.follow_alfa = True
         self.robot_keys = list(DOWNLOADED_ROBOTS.keys())
         self.test_idx = self.robot_keys.index(_FOCUS_ROBOT) if _FOCUS_ROBOT in self.robot_keys else 0
@@ -408,6 +411,14 @@ class Application:
         self.hud.volume = music.get_volume()
         self.hud.mark_dirty()
 
+    def _set_font_size(self, size: str) -> None:
+        """Aplica Normal/Grande na HUD e persiste em ~/.config/oficina-arena/settings.json."""
+        key = FONT_GRANDE if size == FONT_GRANDE else FONT_NORMAL
+        self.hud.set_font_size(key)
+        self._user_settings["font_size"] = key
+        save_settings({"font_size": key})
+        self.hud.mark_dirty()
+
     def _apply_volume_at_x(self, mx: float) -> None:
         v = self.hud.volume_from_x(mx)
         if v is not None:
@@ -443,6 +454,17 @@ class Application:
         elif action_id == "menu_config":
             self.state = AppState.MENU_CONFIG
             self.hud.selected_idx = 0
+        elif action_id == "menu_acessibilidade":
+            self.state = AppState.MENU_ACESSIBILIDADE
+            # Seleciona a opção atualmente ativa
+            self.hud.selected_idx = 1 if self.hud.font_size == FONT_GRANDE else 0
+        elif action_id == "a11y_font_normal":
+            self._set_font_size(FONT_NORMAL)
+        elif action_id == "a11y_font_grande":
+            self._set_font_size(FONT_GRANDE)
+        elif action_id == "a11y_voltar":
+            self.state = AppState.MENU_PRINCIPAL
+            self.hud.selected_idx = 3  # Acessibilidade no menu principal
         elif action_id == "menu_sair":
             glfw.set_window_should_close(self.win, True)
         elif action_id.startswith("robo_sel:"):
@@ -699,15 +721,36 @@ class Application:
             return
 
         if self.state == AppState.MENU_PRINCIPAL:
+            n_main = 5
             if key == glfw.KEY_UP:
-                self.hud.selected_idx = (self.hud.selected_idx - 1) % 4
+                self.hud.selected_idx = (self.hud.selected_idx - 1) % n_main
             elif key == glfw.KEY_DOWN:
-                self.hud.selected_idx = (self.hud.selected_idx + 1) % 4
+                self.hud.selected_idx = (self.hud.selected_idx + 1) % n_main
             elif key in (glfw.KEY_ENTER, glfw.KEY_KP_ENTER, glfw.KEY_SPACE):
-                acts = ["menu_iniciar", "menu_tutorial", "menu_config", "menu_sair"]
-                self._execute_ui_action(acts[self.hud.selected_idx % 4])
+                acts = [
+                    "menu_iniciar",
+                    "menu_tutorial",
+                    "menu_config",
+                    "menu_acessibilidade",
+                    "menu_sair",
+                ]
+                self._execute_ui_action(acts[self.hud.selected_idx % n_main])
             elif key == glfw.KEY_ESCAPE:
                 glfw.set_window_should_close(self.win, True)
+            self.hud.mark_dirty()
+            return
+
+        if self.state == AppState.MENU_ACESSIBILIDADE:
+            n_opts = 3
+            if key == glfw.KEY_UP:
+                self.hud.selected_idx = (self.hud.selected_idx - 1) % n_opts
+            elif key == glfw.KEY_DOWN:
+                self.hud.selected_idx = (self.hud.selected_idx + 1) % n_opts
+            elif key in (glfw.KEY_ENTER, glfw.KEY_KP_ENTER, glfw.KEY_SPACE):
+                acts = ["a11y_font_normal", "a11y_font_grande", "a11y_voltar"]
+                self._execute_ui_action(acts[self.hud.selected_idx % n_opts])
+            elif key == glfw.KEY_ESCAPE:
+                self._execute_ui_action("a11y_voltar")
             self.hud.mark_dirty()
             return
 
