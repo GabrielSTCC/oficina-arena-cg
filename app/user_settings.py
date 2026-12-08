@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -25,9 +27,19 @@ LAYOUT_SCALE = {
 
 
 def settings_path() -> Path:
-    """XDG config: ~/.config/oficina-arena/settings.json."""
-    base = Path.home() / ".config" / "oficina-arena"
-    return base / "settings.json"
+    """Arquivo de preferências (Windows: %APPDATA%; senão XDG ~/.config)."""
+    if sys.platform.startswith("win"):
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            return Path(appdata) / "oficina-arena" / "settings.json"
+    return Path.home() / ".config" / "oficina-arena" / "settings.json"
+
+
+def _legacy_settings_paths() -> list[Path]:
+    """Caminhos antigos (ex.: ~/.config no Windows) para não perder a preferência."""
+    legacy = Path.home() / ".config" / "oficina-arena" / "settings.json"
+    primary = settings_path()
+    return [p for p in (legacy,) if p != primary]
 
 
 def default_settings() -> dict[str, Any]:
@@ -35,10 +47,15 @@ def default_settings() -> dict[str, Any]:
 
 
 def load_settings() -> dict[str, Any]:
-    path = settings_path()
     data = default_settings()
+    path = settings_path()
     if not path.is_file():
-        return data
+        for legacy in _legacy_settings_paths():
+            if legacy.is_file():
+                path = legacy
+                break
+        else:
+            return data
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(raw, dict):

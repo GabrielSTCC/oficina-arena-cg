@@ -51,6 +51,7 @@ from PIL import Image, ImageDraw, ImageFont
 from app.user_settings import font_scale_for, layout_scale_for
 from gfx.mesh_loader import EURO_COIN_GLTF
 from gfx.shader import Shader
+from gfx.ui_fonts import FONT_BASE, font_pixel_size, load_ui_font
 from scene.coin_actor import CoinActor
 from scene.robot_actor import RobotActor
 from world.bridge import GameMode, WorldBridge
@@ -85,40 +86,8 @@ class AppState(Enum):
     VITORIA = "vitoria"
 
 
-_FONT_PATHS = (
-    "/usr/share/fonts/Adwaita/AdwaitaMono-Bold.ttf",
-    "/usr/share/fonts/Adwaita/AdwaitaSans-Regular.ttf",
-    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-)
-
-# Tamanhos-base (px) em escala Normal; Grande multiplica por FONT_SCALE (tipografia).
-# "button" é propositalmente maior que "title" para labels de menu/CTA.
-_FONT_BASE = {
-    "hero": 26,
-    "h1": 20,
-    "title": 15,
-    "button": 18,
-    "score": 19,
-    "body": 13,
-    "small": 11,
-    "popup": 13,
-    "tut_hero": 40,
-    "tut_sub": 20,
-    "tut_label": 22,
-    "tut_body": 18,
-    "tut_hint": 15,
-}
-
-
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for p in _FONT_PATHS:
-        if Path(p).is_file():
-            try:
-                return ImageFont.truetype(p, size)
-            except Exception:
-                pass
-    return ImageFont.load_default()
+    return load_ui_font(size)
 
 
 def _load_coin_face_icons(size: int = 64) -> tuple[Image.Image | None, Image.Image | None]:
@@ -213,7 +182,7 @@ class HudOverlay:
         self.font_scale = s
 
         def sz(key: str, minimum: int = 9) -> int:
-            return max(minimum, int(round(_FONT_BASE[key] * s)))
+            return max(minimum, int(round(FONT_BASE[key] * s)))
 
         self._font_hero = _load_font(sz("hero", 18))
         self._font_h1 = _load_font(sz("h1", 14))
@@ -625,7 +594,7 @@ class HudOverlay:
         n = len(items)
         # Altura do botão acompanha a tipografia (não só o layout), senão Grande
         # só “engorda” o painel e a label continua visualmente miúda.
-        btn_px = int(getattr(self._font_button, "size", 18) or 18)
+        btn_px = font_pixel_size(self._font_button, int(round(18 * self.font_scale)))
         bh = max(self.ui(48), int(round(btn_px * 2.15 + 6)))
         step = bh + self.ui(12)
         header = self.ui(118)
@@ -867,7 +836,7 @@ class HudOverlay:
             ("a11y_voltar", "VOLTAR AO MENU", False, (180, 160, 255, 255)),
         ]
         n = len(opts)
-        btn_px = int(getattr(self._font_button, "size", 18) or 18)
+        btn_px = font_pixel_size(self._font_button, int(round(18 * self.font_scale)))
         bh = max(self.ui(50), int(round(btn_px * 2.15 + 6)))
         step = bh + self.ui(12)
         header = self.ui(90)
