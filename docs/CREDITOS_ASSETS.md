@@ -24,7 +24,6 @@ Referência / downloads usados na ambientação e props (conforme pastas do proj
 | Pasta no repo | Uso |
 |---------------|-----|
 | `assets/gltf/Base2/` | Plataforma / base na grade |
-| `assets/gltf/sci-fi_wall/` | Parede tipo “estante” |
 | `assets/gltf/Minerios/{diamante,ouro,prata}/` | Minérios 3D |
 | `assets/gltf/Moeda/euro/` | Moeda (vitória / HUD) |
 | `assets/textures/` (chao, concreto, painéis, etc.) | Piso, hangar, materiais — parte gerada/ajustada no projeto a partir de referências industriais / Sketchfab |

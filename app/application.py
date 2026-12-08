@@ -114,6 +114,10 @@ class Application:
         self.state: AppState = initial_state
         self._coin_result_timer: float = 0.0
         self._last_title: str = ""
+        # Coach in-match: tips sticky até Continuar/Fechar
+        self._tip_seen: set[str] = set()
+        self._tip_queue: list[tuple[str, str]] = []
+        self._tip_id: str | None = None
 
         self.hover_cell = (0, 0)
         self.drag_orbit = False
@@ -358,6 +362,7 @@ class Application:
         self._seen_result = None
         self._snap_robots_to_bases()
         self.state = AppState.EM_JOGO
+        self._reset_match_tutorial_tips()
         self.hud.mark_dirty()
         self.camera.set_mode(CameraMode.ORBITAL)
         self._sync_camera_to_grid()
@@ -495,47 +500,143 @@ class Application:
         elif action_id == "jogo_menu":
             self._seen_result = None
             self._enter_main_menu()
+        elif action_id in ("aviso_continuar", "aviso_fechar"):
+            self._dismiss_game_notices()
         self.hud.mark_dirty()
 
-    def _try_step_robot(self, dx: int, dz: int) -> None:
-        """WASD: passo manual do robô Alfa (em P1 vs COM / P1 vs P2 ou modo pausado)."""
-        if self.actor_alfa.busy:
+    def _reset_match_tutorial_tips(self) -> None:
+        """Reinicia a fila de tips de tutorial da partida (só modos com humano)."""
+        self._tip_seen.clear()
+        self._tip_queue.clear()
+        self._tip_id = None
+        self.hud.tutorial_tip = None
+        if self.bridge.mode == GameMode.COM_VS_COM:
             return
-        if self.bridge.running:
-            self.bridge.step_human("Alfa", dx, dz, self.workshop)
+        # Ordem: mover → coletar; "volte à base" entra quando a carga enche.
+        if self.bridge.mode == GameMode.P1_VS_P2:
+            self._tip_queue.append(
+                ("move", "Use WASD (P1) ou as setas (P2) para mover o robo.")
+            )
+        else:
+            self._tip_queue.append(("move", "Use WASD para mover o seu robo."))
+        self._tip_queue.append(("collect", "Colete os minerios andando sobre eles."))
+        self._show_next_tutorial_tip()
+
+    def _show_next_tutorial_tip(self) -> None:
+        while self._tip_queue:
+            tip_id, text = self._tip_queue.pop(0)
+            if tip_id in self._tip_seen:
+                continue
+            self._tip_id = tip_id
+            self.hud.tutorial_tip = text
+            self.hud.mark_dirty()
             return
-        x, z = self.actor_alfa.placeable.cell
-        nx, nz = x + dx, z + dz
-        if not (0 <= nx < self.workshop.grid_w and 0 <= nz < self.workshop.grid_h):
+        self._tip_id = None
+        self.hud.tutorial_tip = None
+        self.hud.mark_dirty()
+
+    @staticmethod
+    def _is_state_aviso_text(event_text: str) -> bool:
+        """Aviso de ESTADO/orientação (sticky). Nunca Entrega/pts/Passo/BAT/armadilha."""
+        t = (event_text or "").lower()
+        if not t:
+            return False
+        # Negar explicitamente notificações de status/movimentação
+        if any(
+            s in t
+            for s in (
+                "entrega",
+                "passo",
+                " bat",
+                "armadilha",
+                "recarregou",
+                "pts",
+                "vida 100",
+                "sem vida",
+                "sem bateria",
+            )
+        ):
+            return False
+        return ("carga cheia" in t) or ("volte" in t) or ("mochila" in t)
+
+    def _push_state_aviso(self, tip_id: str, text: str) -> None:
+        """Enfileira/mostra aviso sticky de estado (barra inferior Continuar/Fechar)."""
+        text = (text or "").strip()
+        if not text or tip_id in self._tip_seen or self._tip_id == tip_id:
             return
-        occ = self.workshop.occupancy.get((nx, nz))
-        if occ is not None and occ.item.cell_kind == CellKind.PAREDE:
+        if any(t[0] == tip_id for t in self._tip_queue):
             return
-        is_trap = occ is not None and occ.item.cell_kind == CellKind.ARMADILHA
-        custo = self.bridge.cfg.custo_passo_armadilha if is_trap else 2
-        if self.bridge.partida is not None:
-            alfa = self.bridge.partida.alfa
-            if alfa.bateria < custo:
-                return
-            alfa.bateria = max(0, alfa.bateria - custo)
-            alfa.posicao = (nx, nz)
-            if (nx, nz) == _BASE_ALFA_CELL:
-                alfa.bateria = alfa.bateria_maxima
-                alfa.carga = 0
-                alfa.itens = 0
-        self.actor_alfa.trigger_step_feedback(
-            -custo,
-            is_trap=is_trap,
-            event_text=f"ARMADILHA (-{custo} bat)" if is_trap else "",
+        if self.hud.tutorial_tip:
+            self._tip_queue.append((tip_id, text))
+        else:
+            self._tip_id = tip_id
+            self.hud.tutorial_tip = text
+            self.hud.mark_dirty()
+
+    def _queue_return_base_tip(self) -> None:
+        if self.bridge.mode == GameMode.COM_VS_COM:
+            return
+        self._push_state_aviso(
+            "return",
+            "Mochila cheia (3/3) — volte para a base.",
         )
-        self.actor_alfa.update(0.0, (nx, nz), on_base=self._is_base_cell((nx, nz)))
-        self.camera.target = cell_to_world(nx, nz)
+
+    def _maybe_queue_return_tip_from_carga(self) -> None:
+        """Aviso de estado: carga humana cheia → sticky (não é feedback de BAT/pts)."""
+        if self.bridge.partida is None or self.bridge.mode == GameMode.COM_VS_COM:
+            return
+        import config as world_config
+
+        cap = world_config.CAPACIDADE_CARGA
+        alfa = self.bridge.partida.alfa
+        beta = self.bridge.partida.beta
+        if self.bridge.is_human_controlled("Alfa") and alfa.carga >= cap:
+            self._queue_return_base_tip()
+        elif self.bridge.is_human_controlled("Beta") and beta.carga >= cap:
+            self._queue_return_base_tip()
+
+    def _handle_step_feedback(
+        self,
+        who: str,
+        delta_bat: int,
+        is_trap: bool,
+        ev_txt: str,
+    ) -> None:
+        """Feedback visual sempre transitório; só texto de ESTADO vira sticky."""
+        target = self.actor_alfa if who == "Alfa" else self.actor_beta
+        # Notificação de status/movimentação: popup acima do robô / badge (timer).
+        target.trigger_step_feedback(delta_bat, is_trap=is_trap, event_text=ev_txt)
+        # Aviso de estado (ex. mochila/carga cheia): barra sticky Continuar/Fechar.
+        # Nunca promove Entrega/pts/-2 BAT para sticky.
+        if self._is_state_aviso_text(ev_txt):
+            self._queue_return_base_tip()
+
+    def _dismiss_game_notices(self) -> None:
+        """Fecha só aviso sticky de estado/tutorial. Feedback BAT/pts segue o timer."""
+        if self._tip_id is None and not self.hud.tutorial_tip:
+            return
+        if self._tip_id is not None:
+            self._tip_seen.add(self._tip_id)
+        self._tip_id = None
+        self.hud.tutorial_tip = None
+        self._show_next_tutorial_tip()
+        self.hud.mark_dirty()
+
+    def _has_game_notice(self) -> bool:
+        """Enter/Esc só para sticky de estado/tutorial — nunca popup transitório."""
+        return bool(self.hud.tutorial_tip)
+
+    def _try_step_robot(self, dx: int, dz: int) -> None:
+        """WASD: passo manual do robô Alfa (P1 vs COM / P1 vs P2). Bloqueado na pausa."""
+        if not self.bridge.running or self.actor_alfa.busy:
+            return
+        self.bridge.step_human("Alfa", dx, dz, self.workshop)
 
     def _try_step_beta(self, dx: int, dz: int) -> None:
-        """Setas direcionais: passo manual do robô Beta (P2 no modo P1 vs P2)."""
-        if self.actor_beta.busy:
+        """Setas: passo manual do robô Beta (P2). Bloqueado na pausa."""
+        if not self.bridge.running or self.actor_beta.busy:
             return
-        if self.bridge.running and self.bridge.mode == GameMode.P1_VS_P2:
+        if self.bridge.mode == GameMode.P1_VS_P2:
             self.bridge.step_human("Beta", dx, dz, self.workshop)
 
     def _apply_robot_test(self, idx: int) -> None:
@@ -732,7 +833,9 @@ class Application:
 
         # --- Controles durante EM_JOGO ---
         if key == glfw.KEY_ESCAPE or key == glfw.KEY_M:
-            if self.workshop.ghost and key == glfw.KEY_ESCAPE and not self.bridge.running:
+            if key == glfw.KEY_ESCAPE and self._has_game_notice():
+                self._dismiss_game_notices()
+            elif self.workshop.ghost and key == glfw.KEY_ESCAPE and not self.bridge.running:
                 self.workshop.cancel_ghost()
             else:
                 self._enter_main_menu()
@@ -741,6 +844,8 @@ class Application:
                 self._execute_ui_action("jogo_prox_round")
             else:
                 self._execute_ui_action("jogo_nova_serie")
+        elif key in (glfw.KEY_ENTER, glfw.KEY_KP_ENTER) and self._has_game_notice() and self.workshop.ghost is None:
+            self._dismiss_game_notices()
         elif key == glfw.KEY_C:
             self.camera.cycle()
         elif key == glfw.KEY_1:
@@ -755,9 +860,11 @@ class Application:
             self.bridge.toggle(self.workshop)
             if was_finished or was_turn_zero:
                 self._snap_robots_to_bases()
+                self._reset_match_tutorial_tips()
         elif key == glfw.KEY_R:
             self.bridge.start_from_workshop(self.workshop, new_random_map=True)
             self._snap_robots_to_bases()
+            self._reset_match_tutorial_tips()
         elif key == glfw.KEY_TAB:
             self.follow_alfa = not self.follow_alfa
         elif key in (glfw.KEY_PERIOD, glfw.KEY_RIGHT_BRACKET):
@@ -944,16 +1051,13 @@ class Application:
                     self.state = AppState.MOEDA_RESULTADO
                     self._coin_result_timer = 0.0
                     self.hud.mark_dirty()
-                elif self.state == AppState.MOEDA_RESULTADO and screenshot_path is None:
-                    self._coin_result_timer += dt
-                    if self._coin_result_timer >= 2.2:
-                        self._begin_match_from_coin()
+                # Resultado da moeda fica até Continuar/Enter (sem auto-avanço por tempo)
             elif self.state == AppState.EM_JOGO:
                 self.bridge.update(dt, self.workshop)
                 for who, delta_bat, is_trap, ev_txt in self.bridge.pop_step_events():
-                    target_actor = self.actor_alfa if who == "Alfa" else self.actor_beta
-                    target_actor.trigger_step_feedback(delta_bat, is_trap=is_trap, event_text=ev_txt)
+                    self._handle_step_feedback(who, delta_bat, is_trap, ev_txt)
                 self.bridge.mirror_minerios_to_scene(self.workshop)
+                self._maybe_queue_return_tip_from_carga()
                 res = self.bridge.last_result
                 if res is not None and res is not self._seen_result:
                     self._seen_result = res

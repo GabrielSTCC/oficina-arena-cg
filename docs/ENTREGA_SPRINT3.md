@@ -5,7 +5,7 @@
 
 ## O que anexar no SIGAA
 
-1. **Código-fonte** — recomendado no SIGAA: `dist/oficina-arena-sprint3-codigo-docs.zip` (~15 MiB; sem NPZ/glTF/texturas).  
+1. **Código-fonte** — recomendado no SIGAA: `dist/oficina-arena-sprint3-codigo-docs.zip` (≤10 MiB; sem NPZ/glTF/texturas; screenshots comprimidos).  
    Há também `dist/oficina-arena-sprint3.zip` (~197 MiB, jogo completo) se o limite do SIGAA permitir.
 2. **Documento PDF único:** `SPRINT3_VERSAO_PREVIA.pdf` — capa + relatório (na **raiz** do ZIP e em `docs/`).
 3. **Link do repositório** (assets grandes / clone completo):  
@@ -49,3 +49,19 @@ Requisitos: Python 3.11+, OpenGL 3.3+.
 | `docs/screenshots/` | Capturas da demonstração |
 
 Não há vídeo nesta prévia; o roteiro ao monitor está no PDF/MD (seção 4).
+
+## Sprint Final — vídeo e apresentação (fora do ZIP de código)
+
+O **vídeo de demonstração** é produzido pela equipe (gravação de tela / OBS / celular). Não há pipeline de captura no repositório. Anexe o link do vídeo (Drive/YouTube/etc.) nas observações do SIGAA junto com o GitHub.
+
+### Checklist sugerido (~2–4 min)
+
+1. Hangar / cena 3D (visão geral)  
+2. Menu → tutorial → seleção de robô (voz) → início de partida  
+3. Config rápida (opcional) ou troca de câmera  
+4. Passo + **coleta com popup verde** + entrega na base  
+5. Armadilha (se aparecer) ou gasto de bateria no HUD  
+6. Vitória / dança + música (comportamento já validado; não regravar se já tiver take bom)  
+7. (Opcional) modo COM vs COM ou 2 jogadores
+
+A **apresentação presencial** (até 15 min) será feita por **um membro** da equipe.

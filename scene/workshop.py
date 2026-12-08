@@ -12,7 +12,6 @@ import numpy as np
 
 from gfx.gltf_loader import load_gltf_parts
 from gfx.mesh import (
-    MAT_ABAJUR,
     MAT_ARMADILHA,
     MAT_BASE,
     MAT_BASE_ALFA,
@@ -21,11 +20,12 @@ from gfx.mesh import (
     MAT_CHAO,
     MAT_CONCRETO,
     MAT_DIAMANTE,
-    MAT_FOSCO,
     MAT_HAZARD,
     MAT_JANELA,
     MAT_LUMINARIA,
-    MAT_MADEIRA,
+    MAT_LUMINARIA_ABAJUR,
+    MAT_LUMINARIA_BULBO,
+    MAT_LUMINARIA_HASTE,
     MAT_METAL,
     MAT_METAL_ESC,
     MAT_MINERIO,
@@ -42,19 +42,23 @@ from gfx.mesh_loader import (
     DOWNLOADED_ROBOTS,
     ORE_GLTFS,
     ORE_MESH_FOR_TIPO,
-    SCIFI_WALL_GLTF,
     load_catalog_mesh,
     load_downloaded_robot,
     load_downloaded_robot_parts,
 )
-from gfx.primitives import make_box, make_decal_quad
+from gfx.primitives import make_box, make_cone, make_cylinder, make_decal_quad, make_sphere
 from gfx.shader import Shader
 from gfx.texture import (
     load_texture,
     make_data_texture_rgba,
     update_data_texture_rgba,
 )
-from scene.catalog import CATALOG, CatalogItem, CellKind, cell_to_world
+from scene.catalog import (
+    CATALOG,
+    CatalogItem,
+    CellKind,
+    cell_to_world,
+)
 from scene.environment import HangarEnvironment
 from scene.placeable import Ghost, Placeable, draw_depth, draw_hologram, draw_textured
 
@@ -107,17 +111,6 @@ class Workshop:
         self.catalog_parts: dict[str, list[tuple[Mesh, Material]]] = {}
         self.robot_parts: dict[str, list[tuple[Mesh, Material]]] = {}
         for item in CATALOG:
-            sizes = {
-                "bancada": (0.9, 0.55, 0.55),
-                "cadeira": (0.45, 0.7, 0.45),
-                "luminaria": (0.25, 1.2, 0.25),
-                "abajur": (0.3, 0.6, 0.3),
-                "planta": (0.35, 0.7, 0.35),
-                "minerio": (0.4, 0.35, 0.4),
-                "estante": (0.95, 1.4, 0.35),
-                "armadilha": (0.78, 0.08, 0.78),
-                "base": (0.85, 0.25, 0.85),
-            }
             if item.id == "base" and BASE2_GLTF.is_file():
                 parts, _, _ = load_gltf_parts(BASE2_GLTF, fit_xz=1.2, fit_y=0.32)
                 mesh, mat, _ = parts[0]
@@ -128,28 +121,20 @@ class Workshop:
                 MAT_BASE.emissive = glm.vec3(0.25, 0.85, 1.15)
                 MAT_BASE.ks = glm.vec3(0.45, 0.5, 0.55)
                 MAT_BASE.shininess = 64.0
-            elif item.id == "estante" and SCIFI_WALL_GLTF.is_file():
-                parts, _, _ = load_gltf_parts(SCIFI_WALL_GLTF, fit_xz=1.06, fit_y=1.4)
-                wall_parts: list[tuple[Mesh, Material]] = []
-                for m, mat, _ in parts:
-                    if mat.shininess < 48.0:
-                        mat.shininess = 48.0
-                    if float(glm.length(mat.ks)) < 0.25:
-                        mat.ks = glm.vec3(0.3, 0.3, 0.32)
-                    wall_parts.append((m, mat))
-                self.catalog_parts["estante"] = wall_parts
-                self.meshes[item.id] = parts[0][0]
+            elif item.id == "parede":
+                # Marcador lógico/fantasma; na cena a parede vira holograma
+                self.meshes[item.id] = make_box(0.95, 1.2, 0.24)
             elif item.id == "armadilha":
                 # Placa baixa com UV 0..1 na face superior (sem repetição quebrada)
                 self.meshes[item.id] = make_box(0.82, 0.07, 0.82, uv_scale=1.0 / 0.82)
             elif item.id == "minerio":
-                self.meshes[item.id] = load_catalog_mesh(
-                    models_dir, item.id, sizes.get(item.id, (0.4, 0.35, 0.4))
-                )
+                self.meshes[item.id] = load_catalog_mesh(models_dir, item.id, (0.4, 0.35, 0.4))
+            elif item.id == "luminaria":
+                parts = self._build_luminaria_parts()
+                self.catalog_parts[item.id] = parts
+                self.meshes[item.id] = parts[0][0]
             else:
-                self.meshes[item.id] = load_catalog_mesh(
-                    models_dir, item.id, sizes.get(item.id, (0.7, 0.7, 0.7))
-                )
+                self.meshes[item.id] = load_catalog_mesh(models_dir, item.id, (0.7, 0.7, 0.7))
         self.ore_materials = {
             "diamante": MAT_DIAMANTE,
             "ouro": MAT_OURO,
@@ -214,6 +199,9 @@ class Workshop:
         self._cached_segs: list[tuple[tuple[int, int], tuple[int, int]]] = []
         self._cached_isolates: list[tuple[int, int]] = []
         self._cached_pillars: list[tuple[int, int]] = []
+        # Abajures nos postes de canto da borda (mundo), fora da grade.
+        self.rim_lamp_parts: list[tuple[Mesh, Material]] = []
+        self.rim_lamp_bases: list[glm.vec3] = []
 
     def _load_ore_meshes(self) -> None:
         """Malhas glTF diamante/ouro/prata (atlas + UV)."""
@@ -285,7 +273,6 @@ class Workshop:
         if t_met is not None:
             MAT_METAL_ESC.texture_id = t_met
             MAT_METAL.texture_id = t_met
-            MAT_LUMINARIA.texture_id = t_met
             _MAT_EMITTER.texture_id = t_met
 
         t_win = load_texture(tex_dir / "janela.png", max_size=1024)
@@ -306,18 +293,6 @@ class Workshop:
             MAT_ARMADILHA.emissive_id = t_arm_e
         if t_arm_n is not None:
             MAT_ARMADILHA.normal_id = t_arm_n
-
-        # Materiais de catálogo (madeira e tecido/fosco procedurais)
-        t_mad = load_texture(tex_dir / "madeira.png", max_size=512)
-        if t_mad is not None:
-            MAT_MADEIRA.texture_id = t_mad
-            MAT_MADEIRA.triplanar_scale = 0.9
-        t_fos = load_texture(tex_dir / "fosco.png", max_size=512)
-        if t_fos is not None:
-            MAT_FOSCO.texture_id = t_fos
-            MAT_FOSCO.triplanar_scale = 1.2
-            MAT_ABAJUR.texture_id = t_fos
-            MAT_ABAJUR.triplanar_scale = 1.2
 
         # Decals RGBA
         t_ring = load_texture(tex_dir / "anel_base.png", max_size=512)
@@ -365,6 +340,7 @@ class Workshop:
                     o.cell = new_beta
                     self.occupancy[new_beta] = o
                 break
+        self.ensure_luminarias()
         self._cell_map_dirty = True
 
     def _rebuild_cell_map_if_needed(self) -> None:
@@ -497,10 +473,45 @@ class Workshop:
         }
         return ore_colors.get(id(mat or MAT_MINERIO), glm.vec3(1.1, 0.8, 0.35))
 
+    @staticmethod
+    def _build_luminaria_parts() -> list[tuple[Mesh, Material]]:
+        """Haste (cilindro) + abajur (cone) + bulbo (esfera), materiais distintos."""
+        base = make_cylinder(0.12, 0.04, y0=0.0, segments=16)
+        haste = make_cylinder(0.035, 0.55, y0=0.04, segments=14)
+        abajur = make_cone(0.28, 0.22, y0=0.52, segments=16, invert=True)
+        bulbo = make_sphere(0.07, y_center=0.58, slices=12, stacks=8)
+        return [
+            (base, MAT_LUMINARIA_HASTE),
+            (haste, MAT_LUMINARIA_HASTE),
+            (abajur, MAT_LUMINARIA_ABAJUR),
+            (bulbo, MAT_LUMINARIA_BULBO),
+        ]
+
+    def ensure_luminarias(self) -> None:
+        """4 abajures no topo dos postes de canto da borda (fora da grade jogável)."""
+        # Remove qualquer luminária antiga que ocupava célula (seed Maju / versão anterior).
+        for o in [x for x in self.objects if x.item.cell_kind == CellKind.LUMINARIA]:
+            self.occupancy.pop(o.cell, None)
+            self.objects.remove(o)
+        parts = list(self.catalog_parts.get("luminaria") or self._build_luminaria_parts())
+        self.catalog_parts["luminaria"] = parts
+        self.rim_lamp_parts = parts
+        self.rim_lamp_bases = list(self.hangar.corner_lamp_bases())
+        self._cell_map_dirty = True
+
+    def _draw_rim_lamps(self, shader: Shader, *, depth: bool = False) -> None:
+        for base in self.rim_lamp_bases:
+            m = glm.translate(glm.mat4(1.0), base)
+            for mesh, mat in self.rim_lamp_parts:
+                if depth:
+                    draw_depth(shader, mesh, m)
+                else:
+                    draw_textured(shader, mesh, m, mat)
+
     def point_lights(
         self, camera_pos: glm.vec3 | None = None
     ) -> list[tuple[glm.vec3, glm.vec3]]:
-        """Até 16 luzes (teto do hangar + luminárias, bases, armadilhas e minérios)."""
+        """Até 16 luzes (teto do hangar + bases, armadilhas, minérios e luminária)."""
         now = time.perf_counter()
         pulse = 0.65 + 0.35 * math.sin(now * 1.8 * math.tau)
         lights: list[tuple[glm.vec3, glm.vec3]] = list(self.hangar.ceiling_lights())
@@ -508,9 +519,7 @@ class Workshop:
         for o in self.objects:
             kind = o.item.cell_kind
             pos = cell_to_world(*o.cell)
-            if o.item.emits_light:
-                obj_lights.append((pos + glm.vec3(0, 1.1 * o.scale, 0), glm.vec3(1.05, 0.92, 0.72) * 0.65))
-            elif kind == CellKind.BASE:
+            if kind == CellKind.BASE:
                 if o.cell == (0, 0) or o.material is MAT_BASE_ALFA:
                     col = glm.vec3(0.22, 0.88, 1.25) * 0.65
                 else:
@@ -521,6 +530,11 @@ class Workshop:
             elif kind == CellKind.MINERIO:
                 col = self._ore_color_for(o.material)
                 obj_lights.append((pos + glm.vec3(0, 0.7, 0), col * 0.42))
+            elif kind == CellKind.LUMINARIA or o.item.emits_light:
+                obj_lights.append((pos + glm.vec3(0, 0.62, 0), glm.vec3(1.15, 0.88, 0.42) * 0.42))
+        # Abajures nos postes de canto (intensidade 0.42).
+        for base in self.rim_lamp_bases:
+            obj_lights.append((base + glm.vec3(0, 0.62, 0), glm.vec3(1.15, 0.88, 0.42) * 0.42))
         if camera_pos is not None and len(lights) + len(obj_lights) > 16:
             obj_lights.sort(key=lambda lc: float(glm.length(lc[0] - camera_pos)))
         lights.extend(obj_lights)
@@ -560,18 +574,18 @@ class Workshop:
         self.occupancy[cell] = p
 
     def seed_from_arena(self, arena) -> None:
-        """Espelha paredes/minérios/armadilhas da arena na cena (não mexe nas bases)."""
+        """Espelha paredes/minérios/armadilhas da arena na cena (mantém bases/luminária locked)."""
         self.resize_grid(arena.largura, arena.altura)
         keep: list[Placeable] = []
         new_occ: dict[tuple[int, int], Placeable] = {}
         for o in self.objects:
-            if o.item.cell_kind == CellKind.BASE and o.locked:
+            if o.locked and o.item.cell_kind == CellKind.BASE:
                 keep.append(o)
                 new_occ[o.cell] = o
         self.objects = keep
         self.occupancy = new_occ
 
-        parede = self._item_by_id("estante")
+        parede = self._item_by_id("parede")
         minerio = self._item_by_id("minerio")
         armadilha = self._item_by_id("armadilha")
         for cell in arena.paredes:
@@ -597,6 +611,7 @@ class Workshop:
             )
             self.objects.append(p)
             self.occupancy[cell] = p
+        self.ensure_luminarias()
         self._cell_map_dirty = True
 
     def draw_static(self, shader: Shader, eye_pos: glm.vec3 | None = None) -> None:
@@ -661,6 +676,7 @@ class Workshop:
             if o.item.cell_kind == CellKind.PAREDE:
                 continue
             o.draw(shader)
+        self._draw_rim_lamps(shader)
 
     def _isolate_yaw(self, cell: tuple[int, int], walls: set[tuple[int, int]]) -> float:
         obj = self.occupancy.get(cell)
@@ -774,6 +790,7 @@ class Workshop:
             if o.item.cell_kind == CellKind.PAREDE:
                 continue
             o.draw_depth_pass(shader)
+        self._draw_rim_lamps(shader, depth=True)
         segs, isolates = self._cached_segs, self._cached_isolates
         rail_w = 0.34
         for (x0, z0), (x1, z1) in segs:

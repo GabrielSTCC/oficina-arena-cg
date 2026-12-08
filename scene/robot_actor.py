@@ -144,13 +144,25 @@ class RobotActor:
         is_trap: bool = False,
         event_text: str = "",
     ) -> None:
-        """Ativa indicador de gasto de bateria (-2 ou -4) e flash/tremor se for armadilha."""
+        """Ativa feedback curto de bateria/armadilha/coleta (visual; tips de tutorial são sticky à parte)."""
         self.last_delta_bat = int(delta_bat)
         self.last_is_trap = bool(is_trap)
         self.last_event_text = event_text
-        self.popup_timer = 1.25 if is_trap else 0.80
         if is_trap:
+            self.popup_timer = 1.25
             self.damage_timer = _DAMAGE_DURATION
+        elif "pts" in (event_text or "").lower() or "entrega" in (event_text or "").lower():
+            self.popup_timer = 1.65
+        else:
+            self.popup_timer = 0.80
+
+    def dismiss_feedback(self) -> None:
+        """Fecha o popup visual atual."""
+        self.popup_timer = 0.0
+        self.damage_timer = 0.0
+        self.last_delta_bat = 0
+        self.last_is_trap = False
+        self.last_event_text = ""
 
     def _push_frame(self, clip: AnimClip, frame: int) -> None:
         frame = max(0, min(int(frame), clip.n_frames - 1))

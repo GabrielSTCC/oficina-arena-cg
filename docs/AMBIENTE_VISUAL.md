@@ -20,9 +20,7 @@ Texturas tileáveis já geradas (histórico: script offline NumPy/PIL) em 512²�
 | `painel.png` + `painel_normal.png` + `painel_emissive.png` | SDF de placas chanfradas, rebites, grelha de ventilação, ruído `1/f` via FFT e derivadas Sobel com wrap (`np.roll`) | Paredes do hangar |
 | `hazard.png` | Listras diagonais 45° periódicas + máscara de desgaste | Topo da mureta da arena |
 | `armadilha.png` + `armadilha_emissive.png` + `armadilha_normal.png` | Moldura hazard + 5 fendas incandescentes com normal map | Células de armadilha (custo dobrado no A*) |
-| `metal_escovado.png` | Ruído anisotrópico (box blur direcional com wrap) | Mureta, trilhos emissores, luminária |
-| `madeira.png` | Anéis senoidais perturbados por ruído fractal + juntas de tábuas | Bancada e cadeira (material fosco) |
-| `fosco.png` | Trama ortogonal de tecido | Planta e cúpula do abajur |
+| `metal_escovado.png` | Ruído anisotrópico (box blur direcional com wrap) | Mureta, trilhos emissores |
 | `anel_base.png` / `brilho.png` (RGBA) | SDF radial com segmentos/chevrons e halo gaussiano | Decals das bases Alfa/Beta e minérios |
 
 ## 3. Conceitos do Cap. 4 e Cap. 5 no Shader (`phong.frag`)

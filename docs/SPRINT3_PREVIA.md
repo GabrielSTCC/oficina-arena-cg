@@ -1,15 +1,15 @@
 # Sprint 3 — Versão prévia
 
-**Disciplina:** Computação Gráfica  
-**Professor:** Rafael Ivo  
 **Instituição:** Universidade Federal do Ceará — Campus de Russas  
 **Curso:** Ciência da Computação  
+**Disciplina:** Computação Gráfica  
+**Professor:** Rafael Ivo  
+
+**Projeto:** Oficina cosy da arena de mineração  
 **Entrega:** Sprint 3 — Versão prévia  
 **Data:** 09 de novembro de 2026  
 
-**Tema:** Oficina cosy da arena de mineração  
-
-**Equipe (2 integrantes)**
+**Equipe**
 
 | Nome | Matrícula |
 |------|-----------|
@@ -18,247 +18,164 @@
 
 ---
 
-## 1. Resumo da entrega
+## 1. Resumo do Projeto
 
-A Sprint 3 pede a **versão prévia** do trabalho: evolução do protótipo (Sprint 2), com mais funcionalidades prontas para demonstração ao monitor, e indicação explícita de **defeitos e dificuldades**.
+A aplicação desenvolvida consiste em um ambiente tridimensional fechado: um hangar industrial sci-fi (low-poly) cuja planta é uma grade configurável (padrão 15×9). O projeto unifica os requisitos da disciplina de Computação Gráfica com a lógica de um trabalho anterior de Inteligência Artificial (Projeto Prático 01 — Arena Bot).
 
-| Entrega | Papel |
-|---------|--------|
-| Sprint 1 (24/09) | Planejamento textual do tema e das ferramentas |
-| Sprint 2 (15/10) | Protótipo — primeiras implementações OpenGL |
-| **Sprint 3 (05/11)** | **Versão prévia — evolução demonstrável** |
-| Sprint Final (01/12) | Aplicação completa + apresentação ao professor |
-
-A Sprint 2 não foi enviada no prazo original; o conteúdo do protótipo foi absorvido e ampliado nesta versão prévia. O que falta para a Sprint Final (01/12) está listado na seção 9.
+Enquanto a lógica de movimentação e decisão dos robôs (Alfa e Beta) reaproveita algoritmos de IA (busca A* com heurística de Manhattan, Minimax com poda α-β e base de conhecimento para autorizar a coleta), o foco desta implementação está inteiramente na representação gráfica interativa: modelagem, transformações geométricas, múltiplas câmeras, iluminação de Phong com texturas, animação dos robôs (Mixamo) e a interação do usuário para montagem do mapa.
 
 ---
 
-## 2. Evolução desde o protótipo
+## 2. Concepção e Adaptação do Tema
 
-Em relação ao protótipo (galpão 15x9, catálogo, Phong básico, 3 câmeras e bridge com a IA do PP01), a versão prévia acrescenta:
+O enunciado solicitava um ambiente fechado customizável (como uma sala ou escritório), acompanhado de um catálogo de objetos para translação, redimensionamento e rotação. A nossa adaptação transformou este conceito em uma **arena de mineração dentro de um hangar**. A grande diferença é que os objetos inseridos na grade não têm apenas função decorativa; eles afetam diretamente a lógica do mundo onde os robôs operam.
 
-### 2.1 Fluxo de jogo e menus
-
-- Menu principal (Jogar / Configurações / Sair)
-- Seleção de robô (Robo 3 e Robo 5 / Optimus) com vitrine 3D
-- Escolha de modo: COMxCOM, P1xCOM, P1xP2
-- Moeda 3D (cara/coroa) para definir quem começa
-- Configuração da partida: tamanho da grade, paredes, armadilhas, bateria, rounds e quantidade por tipo de minério
-- HUD com placar, bateria, carga e controles de janela (minimizar / maximizar / fechar)
-
-### 2.2 Ambiente visual
-
-- Hangar fechado com piso, paredes, teto, janela e mureta da arena
-- Texturas (madeira, metal, painéis, hazard, minérios) e materiais Phong distintos
-- Luz direcional (janela) + pontuais ligadas a luminárias/abajures
-- Pós-processamento (bloom / tonemapping) e paredes holográficas conectadas na grade
-
-### 2.3 Robôs e animação
-
-- Clips Mixamo texturizados: walk, idle, kneel, dance1, dance2
-- Robo 3 e Robo 5 com texturas próprias; danças do Robo 3 reexportadas com os mesmos materiais do walk
-- Na vitória do round: robô vencedor dança no centro; música correspondente (salsa / hiphop / opaganastar)
-- Sorteio de dança sem repetir a última; empate sem dança
-
-### 2.4 Integração com a lógica de IA (PP01)
-
-- `WorldBridge` sincroniza cena com `world/core` + `world/ia` (A*, Minimax alfa-beta, base de conhecimento)
-- Se o minério-alvo some (outro robô coletou) e não há minério útil, o agente limpa a rota antiga e volta à base
-- Minérios, paredes e bases da cena influenciam a arena da partida
-
-### 2.5 Atalhos de janela
-
-- Alt+F4 fechar, Alt+F9 minimizar, Alt+F10 maximizar/restaurar
-- Ícones equivalentes no canto superior direito do HUD
-- Ícone do aplicativo (atalho `.desktop` + ícone da janela GLFW)
-
-Detalhes técnicos do ambiente: [AMBIENTE_VISUAL.md](AMBIENTE_VISUAL.md).  
-Fluxo de telas e regras: [LOGICA_DO_JOGO.md](LOGICA_DO_JOGO.md).
+| Requisito do enunciado | Adaptação no projeto |
+|------------------------|--------------------------------------|
+| Sala, quarto ou escritório fechado | Hangar fechado com piso em grade, paredes, teto, janela e mureta. O clima visual é industrial (painéis, concreto, hologramas). |
+| Organização de objetos no cenário | Catálogo funcional de parede, minério, armadilha e base que se encaixam nas células da grade. |
+| Posições que fazem sentido | Parede bloqueia; minério e armadilha ocupam a célula; bases são fixas nos cantos; células ocupadas rejeitam novos objetos. |
+| Diferenciação (originalidade) | O mapa montado interativamente define o ambiente no qual os agentes autônomos (Alfa e Beta) decidirão rotas e coletas. A tela 2D em Pygame original foi descartada em prol de OpenGL moderno. |
 
 ---
 
-## 2.6 Do planejamento (Sprint 1) → na aplicação
+## 3. Arquitetura da Aplicação
 
-| Planejado / escolha estética | Já na aplicação | Onde |
-|------------------------------|-----------------|------|
-| Galpão fechado, grade 15×9 | Hangar + piso da arena | `scene/environment.py`, `workshop.py` |
-| Catálogo ~8 itens (bancada, cadeira, luminária, abajur, planta, minério, estante, base) | Catálogo completo com T/R/S | `scene/catalog.py` |
-| Fantasma verde/vermelho; Q/E; +/− | Posicionamento na grade | `scene/placeable.py`, `app/application.py` |
-| 3 câmeras (planta / orbital / seguir) | Modos 1/2/3 + mouse | `gfx/camera.py` |
-| Phong; luz direcional (janela) + pontuais | Shaders + luminárias/abajur | `gfx/shaders/phong.*`, hangar |
-| Materiais madeira / metal / fosco / minério + texturas | PNG em `assets/textures/` | `gfx/mesh.py` (`Material`) |
-| Estética low-poly / cosy | Mantida (oficina, não hiper-realismo) | cena + materiais |
-| Reuso IA Arena Bot (A*, Minimax, BC) | Partida sincronizada com a cena | `world/core`, `world/ia`, `world/bridge.py` |
+### 3.1. Interface visual e experiência do usuário
 
----
+O usuário visualiza um hangar fechado em 3D. Sobre o chão da arena aparecem hologramas indicando paredes, além das malhas 3D de minérios, armadilhas, bases e os robôs animados. Ao selecionar um item do catálogo, um “fantasma” acompanha o cursor indicando a validade da posição (verde para livre, vermelho para proibida). O sistema conta com menus pré-jogo (jogar, configurações, seleção de robô, modo COM/jogador) e uma moeda 3D para o sorteio inicial. Ao final do round, o robô vencedor executa uma animação de dança no centro da arena.
 
-## 2.7 Modificações em relação ao planejamento e ao protótipo
+### 3.2. Lógica de sincronização (visão × IA)
 
-O **tema** permanece o mesmo (oficina cosy da arena de mineração). Mudanças são incrementais:
+A cena OpenGL e a lógica da arena comunicam-se de forma desacoplada através de uma grade:
 
-| Antes (planejamento / protótipo) | Agora (versão prévia) |
-|----------------------------------|------------------------|
-| Ênfase em teclado; menu gráfico “simples” | Tutorial + menus/HUD (Pillow→textura GL), volume, ícones de janela |
-| Galpão com volumes mais simples | Hangar com painéis, hazard, janela e pós-processo (ainda ambiente fechado) |
-| Robôs placeholder / pouca animação | Robo 3 e Robo 5 com clips Mixamo (walk/idle/kneel/dança) |
-| Sem fluxo de partida “de jogo” completo na UI | Seleção de robô, modos, moeda 3D, vitória com dança/música |
-| Grade fixa 15×9 no planejamento | Configurável (até 28×17) + quantidades de minério/paredes/armadilhas |
-| Sprint 2 atrasada | Conteúdo do protótipo absorvido e ampliado nesta prévia |
-
-Áudio usa `pygame.mixer` apenas como auxiliar (enunciado permite efeitos sonoros; o render continua só em OpenGL).
+- O renderizador apenas lê as posições, orientações e estados, encarregando-se exclusivamente do desenho.
+- O usuário posiciona um objeto (ou o sistema gera via seed), atualizando a célula na matriz e a sua representação 3D simultaneamente.
+- O algoritmo Minimax decide o alvo, o A* calcula a rota (evitando paredes e considerando o custo dobrado das armadilhas), e a malha animada interpola suavemente seu movimento entre os centros das células.
 
 ---
 
-## 3. Atendimento aos critérios do enunciado
+## 4. Implementação Gráfica e Técnica
 
-| Critério (enunciado) | Peso | Situação na versão prévia |
-|----------------------|------|---------------------------|
-| Modelagem e transformações | 2,5 | Ambiente fechado; catálogo com pelo menos 8 itens; T/R/S na grade; fantasma de posicionamento |
-| Visualização e câmera | 1,5 | Planta (ortográfica), orbital (perspectiva) e seguir robô; mouse/teclado |
-| Iluminação e materiais | 2,5 | Phong; luz direcional + pontuais; materiais madeira/metal/fosco/minério + texturas |
-| Interação | 2,0 | Catálogo, fantasma verde/vermelho, menus, moeda, config, seleção de robô |
-| Desenvolvimento e criatividade | 1,5 | POO (`app/`, `gfx/`, `scene/`, `world/`); tema oficina + robôs do PP01; sprints documentadas |
+### 4.1. Catálogo e interação
 
-**Fora de escopo (respeitado):** sem física complexa; menus são HUD/teclado simples; estética low-poly / estilizada.
+O catálogo apresenta quatro itens principais (elementos decorativos sem função lógica foram removidos para manter o foco da demonstração):
+
+- **Parede:** célula `PAREDE`; renderizada como holograma com trilhos.
+- **Minério:** célula `MINERIO`; variações visuais baseadas nos tipos da arena (diamante, ouro, prata, rubi, bronze).
+- **Armadilha:** célula `ARMADILHA`; transitável, mas impõe custo dobrado no trajeto do A*.
+- **Base:** célula `BASE`; travadas nas posições iniciais de Alfa e Beta.
+
+Os objetos permitem translação na grade e, quando aplicável, rotação e escala. O sistema de picking valida os espaços utilizando a projeção do cursor sobre a grade.
+
+### 4.2. Sistema de câmeras
+
+A aplicação envia matrizes de visão e projeção ao shader via PyGLM, suportando três modos distintos alternados por tecla, sem interferir na lógica da arena:
+
+1. **Planta (ortogonal):** focada na organização do catálogo e visualização da grade completa.
+2. **Orbital (perspectiva):** permite o giro ao redor do centro do hangar com o mouse para análise de volumes e materiais.
+3. **Seguir robô (perspectiva):** câmera posicionada nas costas do robô selecionado (`Tab` para alternar entre Alfa e Beta), acompanhando seu percurso.
+
+### 4.3. Iluminação e materiais
+
+O modelo de reflexão de Phong foi implementado no fragment shader, calculando componentes ambiente, difusa e especular utilizando a normal da malha, complementado por pós-processamento (bloom / tonemapping).
+
+| Fontes de luz na cena | Materiais e superfícies |
+|-----------------------|-------------------------|
+| **Direcional:** luz constante vinda da janela | **Painéis / concreto:** texturas industriais |
+| **Emissivos (teto):** faixas luminosas do hangar | **Metal (muretas):** alta componente especular |
+| **Pontuais:** anexadas às bases, armadilhas e minérios | **Minérios / bases:** brilho próprio (emissivo) e coloração |
+| | **Armadilha:** material com emissivo pulsante |
 
 ---
 
-## 4. Funcionalidades demonstráveis ao monitor
+## 5. Manual do Usuário e Execução
 
-Roteiro sugerido (~5–8 min):
+### 5.1. Controles e menus
 
-1. Abrir a aplicação e mostrar o hangar (câmera orbital / planta / seguir).
-2. Em **Configurações**, alterar tamanho da arena e quantidades de minério; voltar.
-3. **Jogar** -> escolher Robo 3 ou Robo 5 na vitrine -> modo COM x COM -> moeda.
-4. Iniciar a partida (`P` / Espaço): robôs andam com A*/Minimax/BC; placar e bateria no HUD.
-5. Colocar luminária/abajur e observar luz pontual; colocar parede/minério e ver efeito na grade.
-6. Ao fim de um round com vencedor: dança no centro + música; Enter continua.
-7. Mostrar atalhos/ícones de minimizar, maximizar e fechar.
+A interface conta com menus e HUD simples baseados na conversão de texturas via Pillow. Durante a execução, a edição da grade fica bloqueada, sendo liberada ao pausar a simulação.
 
----
+**Edição (catálogo)**
 
-## 5. Como executar
+| Ação | Comando |
+|------|---------|
+| Percorrer itens do catálogo | Mouse / atalhos da UI |
+| Mover o fantasma na grade | Mouse |
+| Rotacionar / escalar | `Q` / `E`, `+` / `-` |
+| Confirmar posição (se verde) | Clique esquerdo |
+| Cancelar | `Esc` |
 
-Ver [README.md](../README.md) e [ENTREGA_SPRINT3.md](ENTREGA_SPRINT3.md).
+**Visualização e jogo**
+
+| Ação | Comando |
+|------|---------|
+| Alternar câmera | `C` ou `1`, `2`, `3` |
+| Girar câmera orbital | Arrastar mouse |
+| Iniciar / pausar simulação | `P` ou `Espaço` |
+| Nova série / reiniciar | `R` |
+| Trocar foco da câmera | `Tab` |
+
+Também há atalhos de janela: Alt+F4 fechar, Alt+F9 minimizar, Alt+F10 maximizar (e ícones equivalentes no HUD).
+
+### 5.2. Como executar (ambiente e terminal)
 
 ```bash
 git clone https://github.com/GabrielSTCC/oficina-arena-cg.git
 cd oficina-arena-cg
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 python main.py
 ```
 
-Atalho de aplicativo (Linux): `OficinaArena.desktop` (ícone em `assets/icons/app_icon.png`).
+Dicas para testes rápidos: `python main.py --state robo` ou `python main.py --state vitoria`.
 
-Estados úteis para demo rápida:
-
-```bash
-python main.py --state robo      # seleção de robô
-python main.py --state vitoria  # dança da vitória (Alfa)
-```
-
-**Repositório (assets / código completo):** https://github.com/GabrielSTCC/oficina-arena-cg
+Roteiro sugerido ao monitor: explorar as câmeras, ajustar a arena em Configurações, testar a edição de grade, jogar um round com a tecla `P` e observar a animação de vitória e as interações do HUD. Capturas em `docs/screenshots/`.
 
 ---
 
-## 5.1 Atividades e dúvidas para o monitor
+## 6. Organização do Código
 
-**Equipe:** Gabriel Santos Teixeira (515128) e Eloi Teles de Morais Neto (514502).
+A aplicação utiliza programação orientada a objetos (POO), segregando a interface gráfica da lógica de regras de negócio da arena:
 
-**Atividades feitas nesta prévia (resumo):** evolução visual do hangar; fluxo tutorial → menus → seleção → moeda → partida; animação Mixamo; integração IA; documentação e pacote SIGAA.
-
-**Dúvidas / pontos a validar com o monitor:**
-
-1. Decoração `LIVRE` aparece na cena mas não bloqueia a arena lógica — o robô “atravessa” a malha na simulação. Devemos bloquear na grade até a final?
-2. Root motion das danças Mixamo: `make_in_place` ajuda, mas frames extremos ainda podem oscilar. Isso é aceitável na prévia?
-3. Picking do fantasma no plano Y=0 falha em ângulos muito rasantes — priorizar correção agora ou na Sprint Final?
-
-Roteiro de demonstração: seção 4.
+- **`app/`:** gerenciamento da janela GLFW, entrada de teclado/mouse, fluxo de telas e loop principal.
+- **`gfx/`:** shaders Phong, carregamento de malhas 3D, controle de câmeras, HUD, texturas e pós-processamento.
+- **`scene/`:** estrutura do hangar, oficina, catálogo, objetos posicionáveis (placeables), atores (robôs, moeda) e clipes de animação Mixamo.
+- **`world/`:** (reaproveitado) lógica de IA, matriz da grade, agentes, partida, A*, Minimax e base de conhecimento.
+- **`audio/`:** execução da música de vitória (utilizando `pygame.mixer` exclusivamente para áudio).
 
 ---
 
-## 6. Capturas de tela
+## 7. Avaliação e Atendimento aos Critérios
 
-Arquivos em `docs/screenshots/`:
+O projeto foi construído dentro do escopo (sem física complexa, com menus simples e estética low-poly consolidada).
 
-| Arquivo | Conteúdo |
-|---------|----------|
-| `depois_orbital.png` | Câmera orbital no hangar |
-| `depois_planta.png` | Visão de planta |
-| `depois_seguir.png` | Câmera seguindo o robô |
-| `selecao_robo.png` | Vitrine Robo 3 / Robo 5 |
-| `vitoria_danca.png` | Dança da vitória |
-| `shot_moeda_opt.png` | Moeda 3D |
-| `shot_jogo_opt.png` / `partida_5_tipos.png` | Partida em andamento |
-| `config_minerios.png` / `arena_config_28x17.png` | Menu de configurações |
-| `arena_15x9.png` / `arena_28x17.png` | Grades diferentes |
-| `robo_ajoelhado_base.png` | Pose ajoelhada na base |
+| Critério do enunciado | Peso | Situação na versão prévia (Sprint 3) |
+|-----------------------|------|--------------------------------------|
+| Modelagem e transformações | 2,5 | Hangar, bases, minérios e armadilhas implementados. Catálogo com T/R/S e feedback visual (fantasma). |
+| Visualização e câmera | 1,5 | Três câmeras operantes: planta, orbital e seguir robô (mouse e teclado). |
+| Iluminação e materiais | 2,5 | Phong integrado à janela, teto e fontes pontuais nos elementos de gameplay. Texturização de hangar e minérios. |
+| Interação | 2,0 | Catálogo interativo, menus de configuração, sorteio com moeda e seleção de agente. |
+| Desenvolvimento / criatividade | 1,5 | Código POO modularizado. Integração com a IA acadêmica preexistente. Sprints documentadas. |
 
 ---
 
-## 7. Defeitos e dificuldades
+## 8. Dificuldades Conhecidas e Próximos Passos
+
+A Sprint 3 pede defeitos e dificuldades de forma explícita. Como equipe iniciante em OpenGL moderno, os maiores obstáculos foram técnicos de implementação — não só ajustes cosméticos. Resumo do que enfrentamos e como mitigamos:
 
 | Item | Situação |
 |------|----------|
-| Sprint 2 fora do prazo 15/10 | Conteúdo absorvido nesta prévia; documentado para o monitor |
-| Danças Mixamo com root motion | Export no blend texturizado + `make_in_place`; pose ainda pode oscilar em frames extremos |
-| Malhas de decoração ainda simples | Low-poly aceitável; modelagem artesanal fica para a final |
-| Decoração `LIVRE` na grade | Ocupa a cena mas não bloqueia a arena -> robô “atravessa” a malha na simulação |
-| Áudio `opaganastar` | Arquivo original veio como AAC com extensão `.mp3`; reencodado para MP3 real |
-| Picking em ângulos extremos | Ray no plano Y=0; em vistas muito rasantes pode falhar |
+| Texturas em modelos 3D | Foi difícil alinhar caminhos de textura entre glTF, OBJ e clips NPZ, além de corrigir o eixo Y ao carregar PNG e limitar a resolução (`max_size`) com mipmaps. Sem isso a textura sumia, aparecia invertida ou o modelo virava caixa cinza. |
+| Travamentos / desempenho | A animação por vértice (NPZ) e o volume de texturas do hangar chegaram a travar ou deixar a aplicação pesada. Mitigamos com cache e `max_size` nas texturas, pré-carga só de walk/idle/kneel e danças sob demanda, **liberação das meshes de dança na GPU após a vitória** (`release_meshes`), e um ZIP leve sem NPZ/glTF para entrega no SIGAA. |
+| Mixamo / root motion | Os clips Mixamo deslocavam o robô no chão durante a animação. O `make_in_place` centraliza XZ/Y e **limita o raio XZ nos frames extremos** (percentil 95 do frame 0 × 1,20), reduzindo a oscilação residual das danças. |
+| Pipeline com vários passes | Sombra, FBO da cena, bloom/ACES e cell map no piso aumentam bastante a complexidade operacional para quem está começando em CG — debugar um passo errado quebra a imagem inteira. |
+| Picking do fantasma | A seleção usa um raio no plano Y=0; em câmeras muito rasantes a projeção pode falhar e é preciso reposicionar a vista. |
 
----
+**Foco / status Sprint Final (01/12):**
 
-## 8. Organização do código
-
-| Pacote | Papel |
-|--------|--------|
-| `app/` | Janela GLFW, input, fluxo de telas |
-| `gfx/` | Shaders Phong, malhas, câmera, HUD, texturas, pós-processamento |
-| `scene/` | Oficina, catálogo, placeables, atores (robô, moeda), modelos Mixamo |
-| `world/` | `core` + `ia` do Arena Bot (partida, A*, Minimax, BC) |
-| `audio/` | Música da dança de vitória (pygame.mixer) |
-| `assets/` | Modelos OBJ/NPZ, glTF, texturas, áudio, ícones |
-
----
-
-## 9. Próximos passos (Sprint Final — 01/12)
-
-- Polir modelagem das peças do catálogo (cadeira/luminária mais legíveis)
-- Revisar animações Mixamo (idle/dança) e feedback visual de coleta
-- Vídeo de demonstração + pacote de código no SIGAA
-- Apresentação final (no máximo 15 min; ambos os membros apresentam)
-
----
-
-## 10. Originalidade
-
-- **Reutilizado do PP01 (IA):** grade, agentes Alfa/Beta, A* (Manhattan), Minimax com poda alfa-beta, base de conhecimento de coleta/descarga.
-- **Desenvolvido para CG:** cena OpenGL 3.3, shaders Phong, câmeras, materiais/texturas, interação de organização, menus/HUD, animação Mixamo e integração visual.
-- A UI 2D em Pygame do trabalho de IA **não** faz parte desta disciplina.
-- Malhas/texturas de material de referência do professor ou de outros trabalhos **não** foram copiadas como solução pronta.
-
----
-
-## 11. Controles principais
-
-| Tecla / ação | Efeito |
-|--------------|--------|
-| Mouse / clique | Catálogo, menus, fantasma, botões do HUD |
-| C ou 1 / 2 / 3 | Câmera planta / orbital / seguir |
-| P ou Espaço | Iniciar ou pausar a simulação |
-| R | Reiniciar / nova série conforme o estado |
-| Tab | Trocar robô da câmera “seguir” |
-| Q / E, + / − | Rotação e escala do fantasma |
-| Alt+F4 / F9 / F10 | Fechar / minimizar / maximizar janela |
-| Esc | Voltar menu / cancelar fantasma |
-
-Lista completa: [README.md](../README.md).
-
----
-
-## 12. Conclusão
-
-A versão prévia já permite demonstrar ambiente fechado customizável, câmeras, Phong com texturas e luzes, interação de catálogo, fluxo completo de partida com IA reutilizada e diferenciais (seleção de robô, dança/música da vitória, configuração de arena). Os pontos fracos listados na seção 7 orientam o que falta até a Sprint Final de 01/12.
+1. **Transições de animação** — polidas (walk→idle com settle; kneel suave; `make_in_place` reforçado nas danças). Seleção aleatória de dança/música inalterada.
+2. **Feedback visual da coleta** — popup flutuante do `RobotActor` prioriza texto verde de coleta/entrega (sem reescrever a mecânica).
+3. **Desempenho** — danças só sob demanda; meshes GPU liberadas ao sair da vitória.
+4. **Vídeo de demonstração** — **gravado pela equipe** (checklist em [`ENTREGA_SPRINT3.md`](ENTREGA_SPRINT3.md)); anexe o link no SIGAA.
+5. **Apresentação presencial** — até 15 min; **um membro** apresenta.

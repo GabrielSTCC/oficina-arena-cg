@@ -181,6 +181,8 @@ class HudOverlay:
         self.window_maximized: bool = False
         self.volume: float = 0.8
         self.vol_bar_rect: tuple[int, int, int, int] | None = None
+        # Aviso de tutorial in-match (sticky até Continuar/Fechar)
+        self.tutorial_tip: str | None = None
         self._dirty = True
         self._last_redraw = 0.0
         self._redraw_interval = 0.14
@@ -1182,6 +1184,82 @@ class HudOverlay:
                 actor=actor_beta,
             )
 
+        # Sticky SOMENTE aviso de estado/tutorial (hud.tutorial_tip).
+        # NUNCA montar esta barra a partir de actor.popup_timer / Entrega / -2 BAT / pts.
+        tip = (self.tutorial_tip or "").strip()
+        if bridge.last_result is None and tip:
+            bar_w = min(620, self.width - 40)
+            bar_h = 108
+            bx0 = (self.width - bar_w) // 2
+            by0 = self.height - bar_h - 18
+            draw.rounded_rectangle(
+                [bx0, by0, bx0 + bar_w, by0 + bar_h],
+                radius=10,
+                fill=(10, 14, 24, 235),
+                outline=(255, 205, 95, 240),
+                width=2,
+            )
+            bmid = bx0 + bar_w // 2
+            draw.text(
+                (bmid, by0 + 12),
+                "AVISO",
+                font=self._font_title,
+                fill=(255, 220, 110, 255),
+                anchor="ma",
+            )
+            draw.text(
+                (bmid, by0 + 38),
+                tip[:90],
+                font=self._font_body,
+                fill=(235, 242, 252, 255),
+                anchor="ma",
+            )
+            btn_y0 = by0 + bar_h - 44
+            btn_w = (bar_w - 36) // 2
+            self._draw_button(
+                draw,
+                "aviso_continuar",
+                (bx0 + 12, btn_y0, bx0 + 12 + btn_w, btn_y0 + 34),
+                "CONTINUAR [Enter]",
+                selected=True,
+                accent=(82, 240, 148, 255),
+            )
+            self._draw_button(
+                draw,
+                "aviso_fechar",
+                (bx0 + 24 + btn_w, btn_y0, bx0 + bar_w - 12, btn_y0 + 34),
+                "FECHAR [Esc]",
+                accent=(200, 210, 228, 255),
+            )
+
+        # Overlay central de pausa (some ao despausar)
+        if bridge.last_result is None and not bridge.running and partida is not None:
+            mw, mh = min(420, self.width - 48), 150
+            mx0 = (self.width - mw) // 2
+            my0 = (self.height - mh) // 2
+            draw.rounded_rectangle(
+                [mx0, my0, mx0 + mw, my0 + mh],
+                radius=14,
+                fill=(8, 12, 22, 230),
+                outline=(140, 205, 255, 245),
+                width=2,
+            )
+            mmx = mx0 + mw // 2
+            draw.text(
+                (mmx, my0 + 42),
+                "PAUSADO",
+                font=self._font_hero,
+                fill=(180, 220, 255, 255),
+                anchor="ma",
+            )
+            draw.text(
+                (mmx, my0 + 92),
+                "[P] ou [Espaco] para continuar",
+                font=self._font_body,
+                fill=(200, 214, 232, 240),
+                anchor="ma",
+            )
+
         # Modal de fim de partida / rodada
         if bridge.last_result is not None:
             mw, mh = min(460, self.width - 40), 230
@@ -1337,6 +1415,7 @@ class HudOverlay:
             actor_beta.popup_timer > 0.0,
             actor_alfa.damage_timer > 0.0,
             actor_beta.damage_timer > 0.0,
+            self.tutorial_tip,
             cam_sig,
         )
 

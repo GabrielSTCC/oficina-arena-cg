@@ -59,17 +59,49 @@ class AnimClip:
             if f not in self._frame_meshes:
                 self._frame_meshes[f] = Mesh(self.interleaved(f), idx_u32)
 
+    def release_meshes(self) -> None:
+        """Libera meshes GPU em cache (danças pós-vitória). CPU do clip permanece."""
+        for mesh in self._frame_meshes.values():
+            mesh.destroy()
+        self._frame_meshes.clear()
+
     def make_mesh(self, frame: int = 0) -> Mesh:
         return self.frame_mesh(frame)
 
     def make_in_place(self) -> None:
-        """Centraliza XZ em cada frame (Mixamo root motion); o jogo posiciona o ator."""
+        """Centraliza XZ em cada frame (Mixamo root motion); o jogo posiciona o ator.
+
+        Passo extra: nos frames com deriva residual, re-centraliza e limita o
+        raio XZ aos extremos do clip (mitiga oscilação residual das danças).
+        """
         pos = self.pos
         for f in range(self.n_frames):
             pos[f, :, 0] -= float(pos[f, :, 0].mean())
             pos[f, :, 2] -= float(pos[f, :, 2].mean())
             # garante contato com o chão
             pos[f, :, 1] -= float(pos[f, :, 1].min())
+
+        # raio de referência = percentil 95 do frame 0 (após centralizar)
+        xz0 = np.sqrt(pos[0, :, 0] ** 2 + pos[0, :, 2] ** 2)
+        ref_r = float(np.percentile(xz0, 95)) if xz0.size else 0.0
+        if ref_r < 1e-4:
+            return
+        max_r = ref_r * 1.20
+        for f in range(self.n_frames):
+            # reforço de centralização (frames extremos com assimetria)
+            mx = float(pos[f, :, 0].mean())
+            mz = float(pos[f, :, 2].mean())
+            if abs(mx) > 1e-5 or abs(mz) > 1e-5:
+                pos[f, :, 0] -= mx
+                pos[f, :, 2] -= mz
+            xz = np.sqrt(pos[f, :, 0] ** 2 + pos[f, :, 2] ** 2)
+            over = xz > max_r
+            if not np.any(over):
+                continue
+            scale = np.ones_like(xz)
+            scale[over] = max_r / np.maximum(xz[over], 1e-6)
+            pos[f, :, 0] *= scale
+            pos[f, :, 2] *= scale
 
 
 def load_anim_clip(path: Path, *, in_place: bool = False) -> AnimClip | None:

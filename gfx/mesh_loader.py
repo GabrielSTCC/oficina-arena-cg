@@ -14,7 +14,6 @@ from gfx.texture import load_texture
 ROOT = Path(__file__).resolve().parents[1]
 GLTF_DIR = ROOT / "assets" / "gltf"
 BASE2_GLTF = GLTF_DIR / "Base2" / "scene.gltf"
-SCIFI_WALL_GLTF = GLTF_DIR / "sci-fi_wall" / "scene.gltf"
 EURO_COIN_GLTF = GLTF_DIR / "Moeda" / "euro" / "scene.gltf"
 MINERIOS_DIR = GLTF_DIR / "Minerios"
 ORE_GLTFS: dict[str, Path] = {
