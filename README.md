@@ -25,6 +25,7 @@ Atalho Linux (opcional): `OficinaArena.desktop` + `launch-oficina-arena.sh` (aju
 |----------|------|
 | Menu | Clique / Enter confirma; Esc volta |
 | Volume | Slider no menu principal |
+| Acessibilidade | Menu → Acessibilidade → fonte Normal/Grande (persiste em `~/.config/oficina-arena/settings.json`) |
 | Seleção de robô | ← → ou clique; confirma / volta |
 | Em jogo — catálogo | Setas / `[` `]` ; mouse move o fantasma |
 | Colocar / rotacionar / escala | Clique·Enter · Q/E · +/- |

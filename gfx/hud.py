@@ -74,6 +74,7 @@ class AppState(Enum):
     TUTORIAL = "tutorial"
     MENU_PRINCIPAL = "menu_principal"
     MENU_CONFIG = "menu_config"
+    MENU_ACESSIBILIDADE = "menu_acessibilidade"
     SELECAO_ROBO = "selecao_robo"
     MENU_MODO = "menu_modo"
     MOEDA_ESCOLHA = "moeda_escolha"
@@ -89,6 +90,22 @@ _FONT_PATHS = (
     "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
 )
+
+# Tamanhos-base (px) em escala Normal; Grande multiplica por FONT_SCALE.
+_FONT_BASE = {
+    "hero": 26,
+    "h1": 20,
+    "title": 15,
+    "score": 19,
+    "body": 13,
+    "small": 11,
+    "popup": 13,
+    "tut_hero": 40,
+    "tut_sub": 20,
+    "tut_label": 22,
+    "tut_body": 18,
+    "tut_hint": 15,
+}
 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -164,19 +181,9 @@ class HudOverlay:
         self.shader = Shader(shader_dir / "fullscreen.vert", shader_dir / "hud.frag")
         self._vao = self._make_quad()
         self.tex_id = int(glGenTextures(1))
-        self._font_hero = _load_font(26)
-        self._font_h1 = _load_font(20)
-        self._font_title = _load_font(15)
-        self._font_score = _load_font(19)
-        self._font_body = _load_font(13)
-        self._font_small = _load_font(11)
-        self._font_popup = _load_font(13)
-        # Tutorial "COMO JOGAR": fontes bem maiores para legibilidade
-        self._font_tut_hero = _load_font(40)
-        self._font_tut_sub = _load_font(20)
-        self._font_tut_label = _load_font(22)
-        self._font_tut_body = _load_font(18)
-        self._font_tut_hint = _load_font(15)
+        self.font_size: str = "normal"  # "normal" | "grande"
+        self.font_scale: float = 1.0
+        self._reload_fonts(1.0)
         self._cara_icon, self._coroa_icon = _load_coin_face_icons(62)
 
         self.buttons: list[tuple[str, tuple[int, int, int, int]]] = []
@@ -195,6 +202,42 @@ class HudOverlay:
         self._redraw_interval = 0.14
         self._last_state_sig: tuple | None = None
         self._alloc_texture(self.width, self.height)
+
+    def _reload_fonts(self, scale: float) -> None:
+        s = max(0.85, min(1.6, float(scale)))
+        self.font_scale = s
+
+        def sz(key: str, minimum: int = 9) -> int:
+            return max(minimum, int(round(_FONT_BASE[key] * s)))
+
+        self._font_hero = _load_font(sz("hero", 18))
+        self._font_h1 = _load_font(sz("h1", 14))
+        self._font_title = _load_font(sz("title", 12))
+        self._font_score = _load_font(sz("score", 14))
+        self._font_body = _load_font(sz("body", 11))
+        self._font_small = _load_font(sz("small", 10))
+        self._font_popup = _load_font(sz("popup", 11))
+        self._font_tut_hero = _load_font(sz("tut_hero", 24))
+        self._font_tut_sub = _load_font(sz("tut_sub", 13))
+        self._font_tut_label = _load_font(sz("tut_label", 14))
+        self._font_tut_body = _load_font(sz("tut_body", 12))
+        self._font_tut_hint = _load_font(sz("tut_hint", 11))
+
+    def set_font_size(self, size: str) -> None:
+        """Aplica Normal/Grande a toda a UI e invalida o cache da HUD."""
+        key = (size or "normal").lower().strip()
+        if key not in ("normal", "grande"):
+            key = "normal"
+        scale = 1.35 if key == "grande" else 1.0
+        if key == self.font_size and abs(scale - self.font_scale) < 1e-6:
+            return
+        self.font_size = key
+        self._reload_fonts(scale)
+        self._dirty = True
+
+    def ui(self, px: int) -> int:
+        """Escala dimensões de layout (botões/painéis) junto com a fonte."""
+        return max(1, int(round(px * self.font_scale)))
 
     @staticmethod
     def _make_quad() -> int:
@@ -410,9 +453,11 @@ class HudOverlay:
         # Referência tipográfica: escala 1.0 ≈ painel ~720px de conteúdo.
         ref_w = 720.0
 
+        a11y = self.font_scale
         for scale in (1.0, 0.92, 0.84, 0.76, 0.68, 0.60):
             # Estima escala pela viewport, depois reajusta com a largura justa real.
-            s_est = max(0.60, min(1.0, (min(avail_w, ref_w) / ref_w) * scale))
+            # Multiplica pela preferência de acessibilidade (Normal/Grande).
+            s_est = max(0.60, min(1.35, (min(avail_w, ref_w) / ref_w) * scale * a11y))
             font_hero = _load_font(max(24, int(40 * s_est)))
             font_sub = _load_font(max(13, int(20 * s_est)))
             font_label = _load_font(max(14, int(22 * s_est)))
@@ -544,7 +589,20 @@ class HudOverlay:
         )
 
     def _draw_menu_principal(self, draw: ImageDraw.ImageDraw) -> None:
-        pw, ph = min(560, self.width - 40), 470
+        items = [
+            ("menu_iniciar", "INICIAR JOGO", (58, 222, 255, 255)),
+            ("menu_tutorial", "COMO JOGAR", (120, 220, 160, 255)),
+            ("menu_config", "CONFIGURACOES", (255, 190, 64, 255)),
+            ("menu_acessibilidade", "ACESSIBILIDADE", (180, 160, 255, 255)),
+            ("menu_sair", "SAIR", (255, 92, 82, 255)),
+        ]
+        n = len(items)
+        bh = self.ui(50)
+        step = self.ui(64)
+        header = self.ui(118)
+        footer = self.ui(48)
+        ph = min(header + n * step + footer, self.height - 16)
+        pw = min(self.ui(560), self.width - 40)
         x0 = (self.width - pw) // 2
         y0 = (self.height - ph) // 2
         draw.rounded_rectangle(
@@ -556,49 +614,42 @@ class HudOverlay:
         )
         mx = x0 + pw // 2
         draw.text(
-            (mx, y0 + 22),
+            (mx, y0 + self.ui(22)),
             "OFICINA COSY DA",
             font=self._font_hero,
             fill=(58, 222, 255, 255),
             anchor="ma",
         )
         draw.text(
-            (mx, y0 + 50),
+            (mx, y0 + self.ui(50)),
             "ARENA DE MINERACAO",
             font=self._font_hero,
             fill=(58, 222, 255, 255),
             anchor="ma",
         )
         draw.text(
-            (mx, y0 + 82),
+            (mx, y0 + self.ui(82)),
             "COMPUTACAO GRAFICA  •  ARENA BOT",
             font=self._font_body,
             fill=(175, 195, 220, 240),
             anchor="ma",
         )
 
-        items = [
-            ("menu_iniciar", "INICIAR JOGO", (58, 222, 255, 255)),
-            ("menu_tutorial", "COMO JOGAR", (120, 220, 160, 255)),
-            ("menu_config", "CONFIGURACOES", (255, 190, 64, 255)),
-            ("menu_sair", "SAIR", (255, 92, 82, 255)),
-        ]
-        bw = pw - 72
-        bh = 50
-        bx = x0 + 36
+        bw = pw - self.ui(72)
+        bx = x0 + self.ui(36)
         for i, (act, lbl, acc) in enumerate(items):
-            by = y0 + 118 + i * 64
+            by = y0 + header + i * step
             self._draw_button(
                 draw,
                 act,
                 (bx, by, bx + bw, by + bh),
                 lbl,
-                selected=(self.selected_idx % 4 == i),
+                selected=(self.selected_idx % n == i),
                 accent=acc,
             )
 
         draw.text(
-            (mx, y0 + ph - 28),
+            (mx, y0 + ph - self.ui(28)),
             "Clique com o mouse ou use [↑/↓] + [Enter]",
             font=self._font_small,
             fill=(145, 165, 192, 230),
@@ -774,6 +825,68 @@ class HudOverlay:
         draw.text(
             (mx, y0 + ph - 14),
             "Setas [↑/↓] escolhem linha  •  [←/→] alteram valor  •  [ESC] Voltar",
+            font=self._font_small,
+            fill=(145, 165, 192, 230),
+            anchor="ma",
+        )
+
+    def _draw_menu_acessibilidade(self, draw: ImageDraw.ImageDraw) -> None:
+        """Menu Acessibilidade: tamanho de fonte Normal/Grande."""
+        pw = min(self.ui(520), self.width - 28)
+        ph = min(self.ui(320), self.height - 16)
+        x0 = (self.width - pw) // 2
+        y0 = (self.height - ph) // 2
+        draw.rounded_rectangle(
+            [x0, y0, x0 + pw, y0 + ph],
+            radius=14,
+            fill=(10, 15, 25, 232),
+            outline=(180, 160, 255, 240),
+            width=2,
+        )
+        mx = x0 + pw // 2
+        draw.text(
+            (mx, y0 + self.ui(20)),
+            "ACESSIBILIDADE",
+            font=self._font_h1,
+            fill=(200, 180, 255, 255),
+            anchor="ma",
+        )
+        draw.text(
+            (mx, y0 + self.ui(48)),
+            "Ajuste o tamanho da fonte em toda a interface",
+            font=self._font_small,
+            fill=(170, 188, 212, 240),
+            anchor="ma",
+        )
+
+        # Opções: Normal / Grande + Voltar
+        opts = [
+            ("a11y_font_normal", "FONTE: NORMAL", self.font_size == "normal", (58, 222, 255, 255)),
+            ("a11y_font_grande", "FONTE: GRANDE", self.font_size == "grande", (120, 220, 160, 255)),
+            ("a11y_voltar", "VOLTAR AO MENU", False, (180, 160, 255, 255)),
+        ]
+        n = len(opts)
+        bw = pw - self.ui(72)
+        bh = self.ui(52)
+        bx = x0 + self.ui(36)
+        for i, (act, lbl, active, acc) in enumerate(opts):
+            by = y0 + self.ui(90) + i * self.ui(66)
+            sel = (self.selected_idx % n) == i
+            # Destaque extra quando a opção está aplicada
+            accent = acc if (active or sel) else (75, 98, 130, 215)
+            suffix = "  ✓" if active and act.startswith("a11y_font_") else ""
+            self._draw_button(
+                draw,
+                act,
+                (bx, by, bx + bw, by + bh),
+                lbl + suffix,
+                selected=sel or active,
+                accent=accent,
+            )
+
+        draw.text(
+            (mx, y0 + ph - self.ui(24)),
+            "[↑/↓] escolhe  •  [Enter] aplica  •  [ESC] Voltar",
             font=self._font_small,
             fill=(145, 165, 192, 230),
             anchor="ma",
@@ -1391,10 +1504,10 @@ class HudOverlay:
         if any(s in tip_l for s in (" bat", "passo", "entrega", "pts", "armadilha", "-2", "-4")):
             tip = ""
         if bridge.last_result is None and tip:
-            bar_w = min(620, self.width - 40)
-            bar_h = 108
+            bar_w = min(self.ui(620), self.width - 40)
+            bar_h = self.ui(108)
             bx0 = (self.width - bar_w) // 2
-            by0 = self.height - bar_h - 18
+            by0 = self.height - bar_h - self.ui(18)
             draw.rounded_rectangle(
                 [bx0, by0, bx0 + bar_w, by0 + bar_h],
                 radius=10,
@@ -1404,25 +1517,26 @@ class HudOverlay:
             )
             bmid = bx0 + bar_w // 2
             draw.text(
-                (bmid, by0 + 12),
+                (bmid, by0 + self.ui(12)),
                 "AVISO",
                 font=self._font_title,
                 fill=(255, 220, 110, 255),
                 anchor="ma",
             )
             draw.text(
-                (bmid, by0 + 38),
+                (bmid, by0 + self.ui(38)),
                 tip[:90],
                 font=self._font_body,
                 fill=(235, 242, 252, 255),
                 anchor="ma",
             )
-            btn_y0 = by0 + bar_h - 44
-            btn_w = (bar_w - 36) // 2
+            btn_h = self.ui(34)
+            btn_y0 = by0 + bar_h - btn_h - self.ui(10)
+            btn_w = (bar_w - self.ui(36)) // 2
             self._draw_button(
                 draw,
                 "aviso_continuar",
-                (bx0 + 12, btn_y0, bx0 + 12 + btn_w, btn_y0 + 34),
+                (bx0 + self.ui(12), btn_y0, bx0 + self.ui(12) + btn_w, btn_y0 + btn_h),
                 "CONTINUAR [Enter]",
                 selected=True,
                 accent=(82, 240, 148, 255),
@@ -1430,7 +1544,7 @@ class HudOverlay:
             self._draw_button(
                 draw,
                 "aviso_fechar",
-                (bx0 + 24 + btn_w, btn_y0, bx0 + bar_w - 12, btn_y0 + 34),
+                (bx0 + self.ui(24) + btn_w, btn_y0, bx0 + bar_w - self.ui(12), btn_y0 + btn_h),
                 "FECHAR [Esc]",
                 accent=(200, 210, 228, 255),
             )
@@ -1535,6 +1649,8 @@ class HudOverlay:
             self._draw_menu_principal(draw)
         elif state == AppState.MENU_CONFIG:
             self._draw_menu_config(draw, bridge)
+        elif state == AppState.MENU_ACESSIBILIDADE:
+            self._draw_menu_acessibilidade(draw)
         elif state == AppState.SELECAO_ROBO:
             nomes = [
                 getattr(actor_alfa, "_sel_nome_0", "Robo 3"),
@@ -1573,6 +1689,8 @@ class HudOverlay:
                 self.hover_action,
                 self.window_maximized,
                 round(self.volume, 2),
+                self.font_size,
+                round(self.font_scale, 2),
                 bridge.mode,
                 bridge.round_atual,
                 bridge.cfg.tamanho_idx,
@@ -1602,6 +1720,8 @@ class HudOverlay:
             state,
             self.hover_action,
             self.window_maximized,
+            self.font_size,
+            round(self.font_scale, 2),
             bridge.running,
             bridge.last_result,
             bridge.round_atual,
