@@ -171,6 +171,12 @@ class HudOverlay:
         self._font_body = _load_font(13)
         self._font_small = _load_font(11)
         self._font_popup = _load_font(13)
+        # Tutorial "COMO JOGAR": fontes bem maiores para legibilidade
+        self._font_tut_hero = _load_font(40)
+        self._font_tut_sub = _load_font(20)
+        self._font_tut_label = _load_font(22)
+        self._font_tut_body = _load_font(18)
+        self._font_tut_hint = _load_font(15)
         self._cara_icon, self._coroa_icon = _load_coin_face_icons(62)
 
         self.buttons: list[tuple[str, tuple[int, int, int, int]]] = []
@@ -322,8 +328,8 @@ class HudOverlay:
     # ------------------------------------------------------------------
 
     def _draw_tutorial(self, draw: ImageDraw.ImageDraw) -> None:
-        pw = min(720, self.width - 40)
-        ph = min(520, self.height - 40)
+        pw = min(920, self.width - 24)
+        ph = min(640, self.height - 24)
         x0 = (self.width - pw) // 2
         y0 = (self.height - ph) // 2
         draw.rounded_rectangle(
@@ -335,16 +341,16 @@ class HudOverlay:
         )
         mx = x0 + pw // 2
         draw.text(
-            (mx, y0 + 18),
+            (mx, y0 + 20),
             "COMO JOGAR",
-            font=self._font_hero,
+            font=self._font_tut_hero,
             fill=(58, 222, 255, 255),
             anchor="ma",
         )
         draw.text(
-            (mx, y0 + 48),
+            (mx, y0 + 66),
             "Oficina Arena — tutorial rapido",
-            font=self._font_body,
+            font=self._font_tut_sub,
             fill=(175, 195, 220, 240),
             anchor="ma",
         )
@@ -358,16 +364,17 @@ class HudOverlay:
             ("Controles", "P pausa · R reinicia · 1/2/3 cameras · mouse orbita (botao direito)."),
             ("Edicao", "Antes/durante a pausa: catalogo, Q/E rotacao, +/- escala, Delete remove."),
         ]
-        ty = y0 + 78
-        lx = x0 + 28
+        ty = y0 + 108
+        lx = x0 + 36
+        label_w = 150
         for title, body in lines:
-            draw.text((lx, ty), title, font=self._font_title, fill=(255, 210, 90, 255))
-            draw.text((lx + 128, ty + 2), body, font=self._font_small, fill=(210, 225, 240, 245))
-            ty += 42
+            draw.text((lx, ty), title, font=self._font_tut_label, fill=(255, 210, 90, 255))
+            draw.text((lx + label_w, ty + 2), body, font=self._font_tut_body, fill=(210, 225, 240, 245))
+            ty += 54
 
-        bw, bh = min(280, pw - 72), 52
+        bw, bh = min(320, pw - 72), 56
         bx = x0 + (pw - bw) // 2
-        by = y0 + ph - 78
+        by = y0 + ph - 88
         self._draw_button(
             draw,
             "tutorial_continuar",
@@ -377,9 +384,9 @@ class HudOverlay:
             accent=(58, 222, 255, 255),
         )
         draw.text(
-            (mx, y0 + ph - 18),
+            (mx, y0 + ph - 20),
             "Enter / Espaco / clique em Continuar",
-            font=self._font_small,
+            font=self._font_tut_hint,
             fill=(145, 165, 192, 230),
             anchor="ma",
         )
