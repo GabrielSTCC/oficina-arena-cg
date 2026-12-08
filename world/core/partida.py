@@ -56,6 +56,25 @@ class Partida:
         """Robô adversário do da vez."""
         return self.agentes[(self.turno + self.offset_turno + 1) % 2]
 
+    def sem_minerio_na_arena(self) -> bool:
+        """True quando não restam minérios coletáveis no mapa."""
+        return not bool(self.arena.minerios)
+
+    def deve_pular_turno_na_base(self, agente: Agente) -> bool:
+        """Sem minério: quem está na base não joga (só quem está fora age)."""
+        return self.sem_minerio_na_arena() and agente.posicao == agente.base
+
+    def pular_vez(self, *, motivo: str = "PULOU VEZ") -> None:
+        """Passa o turno ao oponente (pulo voluntário ou automático)."""
+        agente = self.agente_da_vez()
+        # Se está na base com carga e sem minério, ainda descarrega antes de passar.
+        if agente.posicao == agente.base and agente.carga > 0:
+            agente.descarregar()
+        agente.ultimo_gasto_bateria = 0
+        agente.pisou_armadilha = False
+        agente.ultimo_evento = motivo
+        self.turno += 1
+
     def _agente_pode_buscar_minerio(self, agente: Agente, pos: tuple[int, int]) -> bool:
         """Verifica se o agente tem bateria para coletar pos agora ou após recarregar na base."""
         if agente.bateria <= 0 or pos in agente.alvos_descartados:
@@ -101,11 +120,13 @@ class Partida:
         if ha_minerio_util:
             return False
 
-        # Sem minérios úteis: ainda há entrega possível?
+        # Sem minérios úteis: ainda há entrega possível (fora da base)?
+        # Quem já está na base com carga descarrega no próprio turno/pulo; não impede o fim.
         for agente in self.agentes:
             if agente.carga <= 0 or agente.bateria <= 0:
                 continue
             if agente.posicao == agente.base:
+                # Ainda precisa de um tick para descarregar — partida segue.
                 return False
             res = buscar_caminho(self.arena, agente.posicao, agente.base)
             if res.alcancavel:
@@ -214,6 +235,12 @@ class Partida:
             agente.ultimo_evento = "SEM BATERIA!"
             self.turnos_sem_progresso += 1
             self.turno += 1
+            return not self.terminou()
+
+        # Sem minério: quem está na base não joga (descarrega se ainda tiver carga).
+        if self.deve_pular_turno_na_base(agente):
+            self.pular_vez(motivo="NA BASE (sem minerio)")
+            self.turnos_sem_progresso += 1
             return not self.terminou()
 
         progresso = False

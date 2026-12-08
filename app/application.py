@@ -500,27 +500,19 @@ class Application:
         elif action_id == "jogo_menu":
             self._seen_result = None
             self._enter_main_menu()
+        elif action_id == "jogo_pular_vez":
+            self.bridge.skip_turn_human(self.workshop)
         elif action_id in ("aviso_continuar", "aviso_fechar"):
             self._dismiss_game_notices()
         self.hud.mark_dirty()
 
     def _reset_match_tutorial_tips(self) -> None:
-        """Reinicia a fila de tips de tutorial da partida (só modos com humano)."""
+        """Limpa sticky. Barra AVISO só aparece em mochila cheia / volte à base."""
         self._tip_seen.clear()
         self._tip_queue.clear()
         self._tip_id = None
         self.hud.tutorial_tip = None
-        if self.bridge.mode == GameMode.COM_VS_COM:
-            return
-        # Ordem: mover → coletar; "volte à base" entra quando a carga enche.
-        if self.bridge.mode == GameMode.P1_VS_P2:
-            self._tip_queue.append(
-                ("move", "Use WASD (P1) ou as setas (P2) para mover o robo.")
-            )
-        else:
-            self._tip_queue.append(("move", "Use WASD para mover o seu robo."))
-        self._tip_queue.append(("collect", "Colete os minerios andando sobre eles."))
-        self._show_next_tutorial_tip()
+        self.hud.mark_dirty()
 
     def _show_next_tutorial_tip(self) -> None:
         while self._tip_queue:
@@ -564,6 +556,10 @@ class Application:
         text = (text or "").strip()
         if not text or tip_id in self._tip_seen or self._tip_id == tip_id:
             return
+        # Defesa: nunca colocar gasto de bateria / status na barra AVISO.
+        tl = text.lower()
+        if any(s in tl for s in (" bat", "passo", "entrega", "pts", "armadilha", "-2", "-4")):
+            return
         if any(t[0] == tip_id for t in self._tip_queue):
             return
         if self.hud.tutorial_tip:
@@ -578,7 +574,7 @@ class Application:
             return
         self._push_state_aviso(
             "return",
-            "Mochila cheia (3/3) — volte para a base.",
+            "Mochila cheia — volte para a base.",
         )
 
     def _maybe_queue_return_tip_from_carga(self) -> None:
@@ -867,6 +863,9 @@ class Application:
             self._reset_match_tutorial_tips()
         elif key == glfw.KEY_TAB:
             self.follow_alfa = not self.follow_alfa
+        elif key == glfw.KEY_V:
+            self.bridge.skip_turn_human(self.workshop)
+            self.hud.mark_dirty()
         elif key in (glfw.KEY_PERIOD, glfw.KEY_RIGHT_BRACKET):
             self.workshop.select_next(1)
         elif key in (glfw.KEY_COMMA, glfw.KEY_LEFT_BRACKET):
